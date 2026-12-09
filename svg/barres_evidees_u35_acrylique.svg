@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="400mm" height="400mm" viewBox="0 0 400 400">
+<!-- Barres évidées 1 à 10 (cadres), unité 35 mm — acrylique 3 mm, tableau aimanté | rouge = découpe, noir = gravure remplie, bleu = marquage trait -->
+<rect x="6.00" y="6.00" width="350.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="10.00" y="10.00" width="342.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="6.00" y="44.00" width="315.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="10.00" y="48.00" width="307.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="6.00" y="82.00" width="280.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="10.00" y="86.00" width="272.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="6.00" y="120.00" width="245.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="10.00" y="124.00" width="237.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="6.00" y="158.00" width="210.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="10.00" y="162.00" width="202.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="219.00" y="158.00" width="175.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="223.00" y="162.00" width="167.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="6.00" y="196.00" width="140.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="10.00" y="200.00" width="132.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="149.00" y="196.00" width="105.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="153.00" y="200.00" width="97.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="257.00" y="196.00" width="70.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="261.00" y="200.00" width="62.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="330.00" y="196.00" width="35.00" height="35.00" rx="1.5" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="334.00" y="200.00" width="27.00" height="27.00" rx="0.8" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+</svg>

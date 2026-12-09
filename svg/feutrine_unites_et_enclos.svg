@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="400mm" height="400mm" viewBox="0 0 400 400">
+<!-- Feutrine : 40 carrés-unités 35 mm + enclos (le tout, 2 parties) — découpe seule | rouge = découpe, noir = gravure remplie, bleu = marquage trait -->
+<rect x="6.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="45.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="84.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="123.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="162.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="201.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="240.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="279.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="318.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="357.00" y="6.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="6.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="45.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="84.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="123.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="162.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="201.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="240.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="279.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="318.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="357.00" y="45.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="6.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="45.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="84.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="123.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="162.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="201.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="240.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="279.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="318.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="357.00" y="84.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="6.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="45.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="84.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="123.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="162.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="201.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="240.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="279.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="318.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<rect x="357.00" y="123.00" width="35.00" height="35.00" rx="2" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<ellipse cx="200" cy="300" rx="190" ry="90" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<ellipse cx="120" cy="300" rx="70" ry="50" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<ellipse cx="280" cy="300" rx="70" ry="50" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+</svg>

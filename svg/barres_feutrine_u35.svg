@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="400mm" height="400mm" viewBox="0 0 400 400">
+<!-- Barres 1 à 10 en feutrine (découpe seule, désactiver le bleu) | rouge = découpe, noir = gravure remplie, bleu = marquage trait -->
+<rect x="6.00" y="6.00" width="350.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<line x1="41.00" y1="7.50" x2="41.00" y2="39.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="76.00" y1="7.50" x2="76.00" y2="39.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="111.00" y1="7.50" x2="111.00" y2="39.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="146.00" y1="7.50" x2="146.00" y2="39.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="181.00" y1="7.50" x2="181.00" y2="39.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="216.00" y1="7.50" x2="216.00" y2="39.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="251.00" y1="7.50" x2="251.00" y2="39.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="286.00" y1="7.50" x2="286.00" y2="39.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="321.00" y1="7.50" x2="321.00" y2="39.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<rect x="6.00" y="44.00" width="315.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<line x1="41.00" y1="45.50" x2="41.00" y2="77.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="76.00" y1="45.50" x2="76.00" y2="77.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="111.00" y1="45.50" x2="111.00" y2="77.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="146.00" y1="45.50" x2="146.00" y2="77.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="181.00" y1="45.50" x2="181.00" y2="77.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="216.00" y1="45.50" x2="216.00" y2="77.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="251.00" y1="45.50" x2="251.00" y2="77.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="286.00" y1="45.50" x2="286.00" y2="77.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<rect x="6.00" y="82.00" width="280.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<line x1="41.00" y1="83.50" x2="41.00" y2="115.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="76.00" y1="83.50" x2="76.00" y2="115.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="111.00" y1="83.50" x2="111.00" y2="115.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="146.00" y1="83.50" x2="146.00" y2="115.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="181.00" y1="83.50" x2="181.00" y2="115.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="216.00" y1="83.50" x2="216.00" y2="115.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="251.00" y1="83.50" x2="251.00" y2="115.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<rect x="6.00" y="120.00" width="245.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<line x1="41.00" y1="121.50" x2="41.00" y2="153.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="76.00" y1="121.50" x2="76.00" y2="153.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="111.00" y1="121.50" x2="111.00" y2="153.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="146.00" y1="121.50" x2="146.00" y2="153.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="181.00" y1="121.50" x2="181.00" y2="153.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="216.00" y1="121.50" x2="216.00" y2="153.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<rect x="6.00" y="158.00" width="210.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<line x1="41.00" y1="159.50" x2="41.00" y2="191.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="76.00" y1="159.50" x2="76.00" y2="191.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="111.00" y1="159.50" x2="111.00" y2="191.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="146.00" y1="159.50" x2="146.00" y2="191.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="181.00" y1="159.50" x2="181.00" y2="191.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<rect x="219.00" y="158.00" width="175.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<line x1="254.00" y1="159.50" x2="254.00" y2="191.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="289.00" y1="159.50" x2="289.00" y2="191.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="324.00" y1="159.50" x2="324.00" y2="191.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="359.00" y1="159.50" x2="359.00" y2="191.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<rect x="6.00" y="196.00" width="140.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<line x1="41.00" y1="197.50" x2="41.00" y2="229.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="76.00" y1="197.50" x2="76.00" y2="229.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="111.00" y1="197.50" x2="111.00" y2="229.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<rect x="149.00" y="196.00" width="105.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<line x1="184.00" y1="197.50" x2="184.00" y2="229.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<line x1="219.00" y1="197.50" x2="219.00" y2="229.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<rect x="257.00" y="196.00" width="70.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<line x1="292.00" y1="197.50" x2="292.00" y2="229.50" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+<rect x="330.00" y="196.00" width="35.00" height="35.00" rx="1" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+</svg>
