@@ -690,5 +690,6 @@ tBus.check = () => !N("dep") ? "Mets des passagers dans le bus au départ." : (N
 window.addEventListener("resize", () => { if (INV && $("#v-scene").classList.contains("on")) {} });
 }
 </script>
+<script>(function(){if(document.referrer&&document.referrer.indexOf('christophejean13008.github.io/all/')>=0)return;fetch("https://boussoleebep-stats-default-rtdb.europe-west1.firebasedatabase.app/counts/adaptbarofile.json").then(function(r){return r.json();}).then(function(n){return fetch("https://boussoleebep-stats-default-rtdb.europe-west1.firebasedatabase.app/counts/adaptbarofile.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify((n||0)+1)});}).catch(function(){});})();</script>
 </body>
 </html>
