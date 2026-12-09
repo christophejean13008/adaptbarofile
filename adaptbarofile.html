@@ -47,6 +47,14 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 @media(max-width:1000px){.hgrid{grid-template-columns:1fr}}
 .vid{position:relative;border-radius:18px;overflow:hidden;background:#000}
 .vid video{width:100%;display:block;aspect-ratio:16/9}
+.vid:fullscreen{border-radius:0;display:flex;flex-direction:column;justify-content:center}.vid:fullscreen video{flex:1;min-height:0;height:100%;aspect-ratio:auto}
+.vid:-webkit-full-screen{border-radius:0;width:100%;height:100%}
+.stepbar{display:none;align-items:center;gap:10px;padding:10px 12px;background:#1d2433;color:#fff;flex-wrap:wrap}
+.vid.step .stepbar{display:flex}
+.stepbar .sn{flex:1;font-weight:700;font-size:1.1rem;text-align:center}
+.stepbar button{border:0;border-radius:12px;min-height:50px;padding:6px 16px;font-weight:700;font-size:1.05rem;background:#fff;color:#1d2433}
+.stepbar button.nx{background:#2E9E44;color:#fff}.stepbar button.nx.wait{animation:hint 1s ease-in-out infinite}
+.stepdots{display:flex;gap:6px}.stepdots i{width:14px;height:14px;border-radius:50%;background:#5d6677;cursor:pointer}.stepdots i.on{background:#F9C80E}.stepdots i.done{background:#9ccc65}
 .bigbtn{border:0;border-radius:16px;min-height:58px;padding:10px 20px;font-size:1.1rem;font-weight:700;background:var(--b);color:#fff;display:inline-flex;align-items:center;gap:8px}
 .bigbtn.alt{background:#fff;color:var(--b);border:2px solid var(--b)}
 .bigbtn.go{background:var(--g)}.bigbtn.warn{background:var(--o)}
@@ -100,7 +108,7 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 .toast.on{opacity:1}
 /* texte de l'histoire */
 .story{position:absolute;left:2%;right:2%;bottom:2%;background:rgba(255,255,255,.95);border-radius:16px;padding:10px 16px;font-size:clamp(16px,2vw,30px);line-height:1.3;font-weight:600;z-index:15;box-shadow:0 4px 14px rgba(0,0,0,.2);display:none}
-.story.on{display:block}
+.story.on{display:block}.story.top{bottom:auto;top:2%}
 .story b{color:var(--r)}
 .badge{position:absolute;transform:translate(-50%,-100%);background:var(--b);color:#fff;border-radius:999px;min-width:1.8em;height:1.8em;display:grid;place-items:center;font-weight:800;font-size:clamp(12px,1.4vw,20px);z-index:12;padding:0 .4em;box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .bars{position:absolute;left:8%;right:8%;top:5%;background:rgba(255,255,255,.96);border-radius:18px;padding:14px 18px 18px;z-index:14;box-shadow:0 6px 18px rgba(0,0,0,.2)}
@@ -151,7 +159,9 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 <section class="view" id="v-histoire">
   <div class="hgrid">
     <div>
-      <div class="vid"><video id="video" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video></div>
+      <div class="opts" style="margin:0 0 10px"><b>Visionnage :</b> <span class="seg" id="vmode"><button data-m="auto" class="on">▶ Automatique</button><button data-m="step">⏯ Étape par étape</button></span></div>
+      <div class="vid" id="vidbox"><video id="video" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video>
+        <div class="stepbar"><button id="stPrev">⏮ Revoir l'étape</button><span class="sn"><span id="stNum"></span><br><span class="stepdots" id="stDots"></span></span><button class="nx" id="stNext">Étape suivante ⏭</button></div></div>
       <div class="row"><button class="bigbtn" id="btnFull">⛶ Regarder en plein écran</button><button class="bigbtn alt" id="btnBack1">← Les 6 histoires</button></div>
     </div>
     <div>
@@ -270,9 +280,46 @@ function openDecouvrir() {
   if (!da.children.length) da.innerHTML = '<p class="note">Rien de plus pour ce niveau.</p>';
 }
 let allDocs = false;
+// fin de chaque scène dans les vidéos (secondes)
+const SCENES = {"chaperon": [8.367, 19.467, 30.567, 38.067, 48.033, 61.2, 71.2, 78.033], "zoo": [4.5, 10.133, 14.667, 20.6, 29.8, 36.8, 44.767, 49.6], "pirates": [4.5, 9.367, 19.167, 25.067, 31.867, 40.8, 47.233], "blanche": [4.5, 13.4, 22.033, 31.6, 37.233, 44.3, 51.1], "lievre": [4.6, 9.667, 18.167, 26.0, 32.967, 41.367, 48.267], "bus": [4.5, 9.633, 14.867, 21.133, 28.0, 35.067, 41.433]};
+let vMode = "auto", vEnds = [], vCur = 0, vRaf = 0;
+try { vMode = localStorage.getItem("ab_vmode") || "auto"; } catch (e) {}
+const vStart = k => k ? vEnds[k - 1] : 0;
+const sceneAt = t => { let k = vEnds.findIndex(e => t < e - .05); return k < 0 ? vEnds.length - 1 : k; };
+function vDraw(waiting) {
+  $("#stNum").textContent = `Étape ${vCur + 1} / ${vEnds.length}`;
+  $$("#stDots i").forEach((d, k) => { d.className = k === vCur ? "on" : k < vCur ? "done" : ""; });
+  $("#stNext").classList.toggle("wait", !!waiting); $("#stNext").disabled = vCur >= vEnds.length - 1 && waiting;
+  $("#stNext").textContent = vCur >= vEnds.length - 1 && waiting ? "Fin de l'histoire" : "Étape suivante ⏭";
+}
+function vSetMode(m) {
+  vMode = m; try { localStorage.setItem("ab_vmode", m); } catch (e) {}
+  $$("#vmode button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("#vidbox").classList.toggle("step", m === "step"); vCur = sceneAt($("#video").currentTime); vDraw(false);
+}
+function vWatch() { // en mode étape : pause à la fin de chaque scène
+  cancelAnimationFrame(vRaf);
+  const v = $("#video");
+  const tick = () => {
+    if (vMode === "step" && !v.paused && v.currentTime >= vEnds[vCur] - .08) { v.pause(); v.currentTime = Math.max(0, vEnds[vCur] - .06); vDraw(true); return; }
+    if (!v.paused) vRaf = requestAnimationFrame(tick);
+  };
+  vRaf = requestAnimationFrame(tick);
+}
+function vGo(k, play = true) { const v = $("#video"); vCur = Math.max(0, Math.min(vEnds.length - 1, k)); v.currentTime = vStart(vCur) + .02; vDraw(false); if (play) v.play().catch(() => {}); }
+$$("#vmode button").forEach(b => b.onclick = () => vSetMode(b.dataset.m));
+$("#stNext").onclick = () => vGo(vCur + 1);
+$("#stPrev").onclick = () => vGo(vCur);
+(() => { const v = $("#video");
+  v.addEventListener("play", () => { if (vMode === "step") { const k = sceneAt(v.currentTime); if (v.currentTime >= vEnds[vCur] - .1 && vCur < vEnds.length - 1) vGo(vCur + 1); else { vCur = k; vDraw(false); } } vWatch(); });
+  v.addEventListener("seeked", () => { if (vMode === "step" && v.paused) { vCur = sceneAt(v.currentTime); vDraw(false); } });
+})();
 function openHistoire(s) {
   show("histoire", s.titre); allDocs = false;
   const v = $("#video"); v.src = `videos/${s.id}.mp4`; v.poster = `img/histoires/${s.id}_1.jpg`;
+  vEnds = SCENES[s.id] || [1e9]; vCur = 0;
+  $("#stDots").innerHTML = vEnds.map(() => "<i></i>").join(""); $$("#stDots i").forEach((d, k) => d.onclick = () => vGo(k));
+  vSetMode(vMode);
   $("#hTitle").textContent = s.titre; $("#hType").textContent = s.type;
   const fill = () => {
     const box = $("#docs"); box.innerHTML = "";
@@ -287,9 +334,9 @@ function openHistoire(s) {
 }
 $("#video").addEventListener("contextmenu", e => e.preventDefault());
 $("#btnFull").onclick = () => {
-  const v = $("#video");
-  const go = v.requestFullscreen || v.webkitRequestFullscreen || v.webkitEnterFullscreen;
-  try { const p = go && go.call(v); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  const v = $("#video"), box = $("#vidbox"); // le cadre entier passe en plein écran : les boutons « étape » restent visibles
+  const go = box.requestFullscreen ? box.requestFullscreen.bind(box) : box.webkitRequestFullscreen ? box.webkitRequestFullscreen.bind(box) : v.webkitEnterFullscreen ? v.webkitEnterFullscreen.bind(v) : null;
+  try { const p = go && go(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   v.play().catch(() => {});
 };
 $("#btnBack1").onclick = openDecouvrir;
@@ -342,7 +389,7 @@ function fade(el, to, ms = 400) { const from = getComputedStyle(el).opacity; el.
 function pop(el, ms = 350) { try { return el.animate([{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .7 }, { transform: "scale(1)", opacity: 1 }], { duration: ms }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
 function pulse(el) { try { el.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 500 }); } catch (e) {} }
 function badge(x, y, t, col) { const b = document.createElement("div"); b.className = "badge"; b.style.left = x + "%"; b.style.top = y + "%"; if (col) b.style.background = col; b.textContent = t; scene.append(b); pop(b); return b; }
-function clearScene() { scene.classList.remove("abs"); $$(".el,.zone,.badge,.bars", scene).forEach(e => e.remove()); $("#story").classList.remove("on"); $("#story").innerHTML = ""; }
+function clearScene() { scene.classList.remove("abs"); $("#story").classList.remove("top"); $$(".el,.zone,.badge,.bars", scene).forEach(e => e.remove()); $("#story").classList.remove("on"); $("#story").innerHTML = ""; }
 function sceneXY(cx, cy) { const r = scene.getBoundingClientRect(); return [(cx - r.left) / r.width * 100, (cy - r.top) / r.height * 100, cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom]; }
 function inTray(cx, cy) { const r = $("#tray").getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top - 10 && cy <= r.bottom; }
 // glisser : crée un fantôme qui suit le doigt
@@ -561,7 +608,7 @@ async function tell(onlyAbs) {
   const ok = () => run === RUN;
   const step = async (html, f, pause = 1600) => { if (!ok()) throw 0; say(html); if (f) await f(); if (!ok()) throw 0; await wait(pause); if (!ok()) throw 0; };
   const snap = INV.items.map(el => [el, el._x, el._y, el.style.opacity]);
-  const restore = () => { $$(".badge,.bars", scene).forEach(e => e.remove()); $$(".el.tmp", scene).forEach(e => e.remove()); snap.forEach(([el, x, y, o]) => { el.style.opacity = o || ""; el.style.display = ""; el.classList.remove("ok", "ko"); place(el, x, y); }); Object.values(INV.fixed).forEach(f => { place(f, f._ox ?? f._x, f._oy ?? f._y); f.style.opacity = ""; }); zonesHide(false); $("#story").classList.remove("on"); INV.playing = false; setAbs(false); };
+  const restore = () => { $$(".badge,.bars", scene).forEach(e => e.remove()); $$(".el.tmp", scene).forEach(e => e.remove()); snap.forEach(([el, x, y, o]) => { el.style.opacity = o || ""; el.style.display = ""; el.classList.remove("ok", "ko"); place(el, x, y); }); Object.values(INV.fixed).forEach(f => { place(f, f._ox ?? f._x, f._oy ?? f._y); f.style.opacity = ""; }); zonesHide(false); $("#story").classList.remove("on", "top"); INV.playing = false; setAbs(false); };
   Object.values(INV.fixed).forEach(f => { f._ox = f._x; f._oy = f._y; });
   const err = m => { INV.playing = false; dialog(`<h3>Il manque quelque chose</h3><p>${m}</p>`, [["D'accord", ""]]); };
   try {
@@ -575,8 +622,8 @@ async function tell(onlyAbs) {
     if (INV.cube && !onlyAbs) { // 2e passage : seulement les cubes
       await wait(1800); if (!ok()) return;
       restore(); INV.playing = true; zonesHide(true); setAbs(true); TEXT = [];
-      say(`Maintenant, la même histoire… avec ${K("seulement les cubes")} !`); TEXT = [];
-      await wait(2600); if (!ok()) return;
+      toast("Maintenant, la même histoire… avec seulement les cubes !", 2800);
+      await wait(3000); if (!ok()) return;
       await fn(step);
       if (!ok()) return;
     }
@@ -695,18 +742,28 @@ async function tPirates(step) {
 }
 tPirates.check = () => !N("pla") ? "Mets au moins un pirate sur la plage." : !N("cof") ? "Mets des pièces d'or dans le coffre." : null;
 // ---------------- Blanche-Neige : comparaison
+function vline(x, y1, y2, col, w) { // trait vertical (ligne de départ, correspondance un pour un)
+  const l = document.createElement("div"); l.className = "el tmp vl";
+  Object.assign(l.style, { left: x + "%", top: y1 + "%", height: Math.max(0, y2 - y1) + "%", width: w + "px", background: col, borderRadius: "3px", transform: "translateX(-50%)", transformOrigin: "top", zIndex: 5, pointerEvents: "none" });
+  scene.append(l); return l;
+}
 async function tBlanche(step) {
   const A = items("bn"), B = items("pr"), a = A.length, b = B.length, e = Math.abs(a - b);
   await step(`Blanche-Neige a ${K(plur(a, "bonbon"))}. Prof en a ${K(b)}.`, async () => { A.forEach(x => pulse(x)); await wait(500); B.forEach(x => pulse(x)); }, 1400);
   const sp = Math.min(4.2, 74 / Math.max(a, b, 1));
   await step("Pour comparer, on les aligne bien, chacun sur sa ligne, en partant du même côté.", async () => {
-    await Promise.all([...A.map((x, i) => moveTo(x, 22 + sp / 2 + i * sp, 50, 1000)), ...B.map((x, i) => moveTo(x, 22 + sp / 2 + i * sp, 88, 1000))]);
-    const l = document.createElement("div"); l.className = "badge tmp"; Object.assign(l.style, { left: "21.5%", top: "93%", width: "6px", height: "58%", borderRadius: "3px", minWidth: "0", padding: 0, background: "#1d2433", transform: "translate(-50%,-100%)" }); scene.append(l);
+    await Promise.all([...A.map((x, i) => moveTo(x, 22 + sp / 2 + i * sp, 46, 1000)), ...B.map((x, i) => moveTo(x, 22 + sp / 2 + i * sp, 76, 1000)),
+      moveTo(INV.fixed.princesse, 9, 50, 1000), moveTo(INV.fixed.prof, 9, 80, 1000)]);
+    vline(21.5, 31, 79, "#1d2433", 6);
   }, 1400);
+  const mn = Math.min(a, b);
+  if (mn) await step(`On relie chaque bonbon de Blanche-Neige à un bonbon de Prof : ${K("un pour un")}.`, async () => {
+    for (let i = 0; i < mn; i++) { const l = vline(A[i]._x, A[i]._y + .6, B[i]._y - B[i]._h - .6, "#9e9e9e", 3); try { l.animate([{ transform: "translateX(-50%) scaleY(0)" }, { transform: "translateX(-50%) scaleY(1)" }], { duration: 260 }); } catch (er) {} await wait(Math.max(120, 420 - mn * 15)); }
+  }, 1200);
   const big = a > b ? A : B, nb = a > b ? "Blanche-Neige" : "Prof", ns = a > b ? "Prof" : "Blanche-Neige";
-  await step(e ? `${nb} en a ${K(e + " de plus")}. ${ns} en a ${K(e + " de moins")}.` : `Ils en ont ${K("autant")} : il n'y a pas d'écart.`, async () => { big.slice(Math.min(a, b)).forEach(x => x.classList.add("ok")); if (e) badge(22 + (Math.min(a, b) + e / 2) * sp, a > b ? 38 : 76, `${e} de plus`, "#E53935"); }, 1800);
+  await step(e ? `${nb} en a ${K(e + " de plus")}. ${ns} en a ${K(e + " de moins")}.` : `Ils en ont ${K("autant")} : il n'y a pas d'écart.`, async () => { big.slice(Math.min(a, b)).forEach(x => { x.classList.add("ok"); pulse(x); }); if (e) badge(22 + (Math.min(a, b) + e / 2) * sp, a > b ? 38 : 68, `${e} sans partenaire : ${e} de plus`, "#E53935"); }, 1800);
   $$(".badge", scene).forEach(x => x.remove()); big.forEach(x => x.classList.remove("ok"));
-  barsPanel("Avec les barres", [{ lab: "B.-Neige", segs: [{ n: a, col: "#E53935", txt: "" }, ...(b > a ? [{ n: b - a, col: "", dash: 1, txt: `${b - a} de moins` }] : [])], mt: 1 }, { lab: "Prof", segs: [{ n: b, col: "#26A69A", txt: "" }, ...(a > b ? [{ n: a - b, col: "", dash: 1, txt: `${a - b} de moins` }] : [])] }]);
+  barsPanel("Avec les barres", [{ lab: "B.-Neige", segs: [{ n: a, col: "#E53935", txt: "" }, ...(b > a ? [{ n: b - a, col: "", dash: 1, txt: `${b - a} de moins`, top: 1 }] : [])], mt: 1 }, { lab: "Prof", segs: [{ n: b, col: "#26A69A", txt: "" }, ...(a > b ? [{ n: a - b, col: "", dash: 1, txt: `${a - b} de moins` }] : [])] }]);
   await step(`Avec les barres : on aligne à gauche et on regarde l'${K("écart")}${e ? ` : ${e}` : ""}.`, null, 400);
 }
 tBlanche.check = () => !N("bn") && !N("pr") ? "Mets des bonbons pour Blanche-Neige et pour Prof." : null;
@@ -730,6 +787,7 @@ async function tLievre(step) {
 tLievre.check = () => !N("li") || !N("to") ? "Mets au moins un chronomètre pour le lièvre et un pour la tortue." : null;
 // ---------------- Autobus : gains et pertes
 async function tBus(step) {
+  $("#story").classList.add("top"); // le texte en haut : les cubes des arrêts restent visibles
   const d = N("dep"); let n = d; const M1 = items("m1"), D1 = items("d1"), M2 = items("m2"), D2 = items("d2");
   const bus = INV.fixed.bus, heads = items("dep");
   [...D1, ...D2].forEach(e => e.style.opacity = 0);
@@ -749,6 +807,7 @@ async function tBus(step) {
   await step(`On rassemble les ${K("gains")} : ${G} passagers sont montés. On rassemble les ${K("pertes")} : ${Pp} sont descendus.`, null, 1800);
   const diff = G - Pp;
   await step(diff ? `Il y a ${K(Math.abs(diff) + (diff > 0 ? " passager" + (Math.abs(diff) > 1 ? "s" : "") + " de plus" : " passager" + (Math.abs(diff) > 1 ? "s" : "") + " de moins"))} qu'au départ : le bus a maintenant ${K(n)} passagers.` : `Autant de gains que de pertes : le bus a ${K("autant")} de passagers qu'au départ (${n}).`, null, 1200);
+  $("#story").classList.remove("top");
   barsPanel("Avec les barres", [{ lab: "GAIN", segs: [{ n: M1.length, col: "#2E9E44" }, { n: M2.length, col: "#9CCC65" }, ...(Pp > G ? [{ n: Pp - G, dash: 1, txt: `${Pp - G} de moins` }] : [])].filter(s => s.n), mt: 1 }, { lab: "PERTE", segs: [{ n: Pp, col: "#E53935" }, ...(G > Pp ? [{ n: G - Pp, dash: 1, txt: `${G - Pp} de plus` }] : [])].filter(s => s.n) }]);
   await step(`Avec les barres : les ${K("gains")} bout à bout, les ${K("pertes")} bout à bout, et on compare.`, null, 400);
 }
