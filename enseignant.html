@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Adaptbarofile — mode enseignant</title>
 <style>
 :root{--r:#E53935;--b:#1E63C4;--y:#F9C80E;--g:#2E9E44;--o:#F57C00;--v:#7B3FA0;--ink:#1d2433;--mut:#5d6677;--bg:#f6f7fb;--card:#fff;--line:#dde2ec}
@@ -98,6 +98,8 @@ footer{max-width:1200px;margin:10px auto 30px;padding:0 18px;font-size:.78rem;co
   .fiche>p.note{margin:3px 0;font-size:7pt}
   @page{size:A4 landscape;margin:10mm}
 }
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}button,a,img{touch-action:manipulation}
+@media(min-width:1600px){html{font-size:clamp(16px,calc(.9375vw + 4px),26px)}body{font-size:1.1rem}.hwrap,main{max-width:1500px!important}}
 </style>
 </head>
 <body>
@@ -397,6 +399,7 @@ document.addEventListener("click", async (e) => {
 });
 
 show((location.hash || "#comprendre").slice(1).replace(/[^a-z]/g, "") || "comprendre");
+document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});["gesturestart","gesturechange"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 </script>
 </body>
 </html>
