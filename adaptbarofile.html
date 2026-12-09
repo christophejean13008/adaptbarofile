@@ -92,6 +92,7 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 .zone .zl button{border:0;width:30px;height:30px;border-radius:8px;background:#eef2fa;font-weight:800;padding:0}
 .zone .zl .cnt{min-width:26px;text-align:center;font-size:1.1em;color:var(--b)}
 .zone.hide{opacity:0;pointer-events:none;transition:opacity .4s}
+.zone.auto{border-color:rgba(255,255,255,.75);background:rgba(29,36,51,.12)}.zone.auto .zl button{display:none}.zone.auto .zl .cnt{color:#7B3FA0}
 .tray{display:flex;gap:10px;overflow-x:auto;padding:8px 10px;background:#fff;border-radius:18px;border:2px solid var(--line);min-height:104px;align-items:center;touch-action:pan-x}
 .tray .it{flex:none;width:96px;height:88px;border:2px solid var(--line);border-radius:14px;background:#fffdf8;display:grid;place-items:center;position:relative;touch-action:none}
 .tray .it img{max-width:84px;max-height:76px;pointer-events:none}
@@ -464,7 +465,7 @@ function openTri(s) {
 const CFG = {
   chaperon: { fixed: [["chaperon", 14, 84, 34], ["panier", 24, 86, 13], ["meregrand", 88, 82, 33], ["table", 76, 88, 16]],
     zones: [["deb", 3, 22, 28, 46, "Au début : dans le panier", ["galette"], 7, 15], ["loup", 34, 8, 29, 34, "🐺 Le loup en donne", ["galette"], 7, 10],
-      ["tombe", 34, 54, 29, 32, "💥 Elles tombent", ["galette"], 7, 15], ["fin", 67, 14, 30, 42, "À la fin : sur la table", [], 7, 25, "galette"]], tray: ["galette"] },
+      ["tombe", 34, 54, 29, 32, "💥 Elles tombent", ["galette"], 7, 15], ["fin", 67, 14, 30, 42, "À la fin : sur la table", ["galette"], 7, 25]], tray: ["galette"] },
   zoo: { fixed: [], zones: [["enc", 6, 40, 88, 56, "Dans le grand enclos", ["tigre", "panda", "croco"], 17, 18]], tray: ["tigre", "panda", "croco"] },
   pirates: { fixed: [["coffre", 50, 58, 19]], zones: [["cof", 33, 8, 34, 30, "Dans le coffre", ["piece"], 6.5, 20], ["pla", 4, 62, 92, 36, "Les pirates sur la plage", ["pirate"], 30, 6]], tray: ["pirate", "piece"] },
   blanche: { fixed: [["princesse", 9, 56, 36], ["prof", 9, 95, 27]], zones: [["bn", 19, 26, 78, 30, "Les bonbons roses de Blanche-Neige", ["bonbon_fraise"], 6, 18], ["pr", 19, 64, 78, 30, "Les bonbons verts de Prof", ["bonbon_menthe"], 6, 18]], tray: ["bonbon_fraise", "bonbon_menthe"] },
@@ -502,8 +503,7 @@ function zoneAt(x, y, type) {
 function addItem(id, type, x, y) {
   const Z = INV.zones[id], [, zx, zy, zw, zh, , , sz, mx] = Z.def;
   if (Z.items.length >= mx) { toast(`Pas plus de ${mx} ici.`); return null; }
-  if (id === "tombe" && N("tombe") + 1 > avail()) { snd("non"); toast(N("deb") ? "Il n'y a pas assez de galettes dans le panier pour en faire tomber une de plus !" : "Mets d'abord des galettes dans le panier."); return null; }
-  if ((id === "loup" || id === "tombe") && !Z.items.length && INV.first[id] == null) INV.first[id] = ++firstN;
+  if (INV.s.id === "chaperon" && !chapCanAdd(id)) return null;
   const el = mkEl(type, 0, 0, type === "croco" ? sz * .5 : sz, { cube: INV.cube, z: 6 });
   const hx = el._w / 2 + .5, hy = el._h + .5;
   place(el, Math.max(zx + hx, Math.min(zx + zw - hx, x)), Math.max(zy + hy, Math.min(zy + zh - .5, y)));
@@ -512,7 +512,8 @@ function addItem(id, type, x, y) {
   el.addEventListener("pointerdown", ev => { if (INV.playing) return; drag(ev, type, INV.cube, (cx, cy) => {
     const [x2, y2, inside] = sceneXY(cx, cy);
     const zid = inside ? zoneAt(x2, y2 + el._h / 2, type) : null;
-    removeEl(el); if (zid) addItem(zid, type, x2, y2 + el._h / 2);
+    const from = el._zone, fx = el._x, fy = el._y;
+    removeEl(el); if (zid && !addItem(zid, type, x2, y2 + el._h / 2) && from !== zid) addItem(from, type, fx, fy);
   }); });
   count(); return el;
 }
@@ -538,21 +539,61 @@ function addAuto(id) {
   if (INV.s.id === "zoo") { const t = ["tigre", "panda", "croco"]; return addItem(id, t[n % 3], zx + 8 + (n % 6) * (zw - 12) / 5, zy + zh * (n < 6 ? .5 : .95)); }
   addItem(id, type, ...autoPos(id, type, n));
 }
-// Chaperon : la table de la fin se remplit toute seule (début + loup − tombées)
+// Chaperon : début, transformation (loup / chute) et fin. Quand deux sont remplis, le troisième se calcule et se bloque.
 let firstN = 0;
 const lupFirst = () => INV.first.loup != null && (INV.first.tombe == null || INV.first.loup < INV.first.tombe);
-function avail() { return N("deb") + (lupFirst() ? N("loup") : 0); }
+const GRP = { deb: "D", loup: "T", tombe: "T", fin: "F" };
+const userN = id => INV.zones[id].items.filter(e => !e._auto).length;
+const chapCounts = () => ({ deb: userN("deb"), loup: userN("loup"), tombe: userN("tombe"), fin: userN("fin") });
+function autoOf(c) {
+  const d = c.deb > 0, t = c.loup + c.tombe > 0, f = c.fin > 0;
+  return d && t && !f ? "F" : d && f && !t ? "T" : t && f && !d ? "D" : null;
+}
+function chapCheck(c) { // ajout refusé : on fait tomber plus de galettes qu'il n'y en a dans le panier
+  const a = autoOf(c);
+  if (a === "T" || a === "D" || !c.deb) return null;
+  return c.tombe > c.deb + (lupFirst() ? c.loup : 0) ? "Il n'y a pas assez de galettes dans le panier pour en faire tomber autant !" : null;
+}
+function chapImpossible(c) { // début calculé : situation pas encore possible (on est peut-être en train de compléter la fin)
+  if (autoOf(c) !== "D") return null;
+  const D = c.fin - c.loup + c.tombe;
+  if (D < 0 || c.tombe > D + (lupFirst() ? c.loup : 0)) return "Avec ces nombres, le début est impossible : il faut plus de galettes à la fin.";
+  return null;
+}
+function chapCanAdd(id) {
+  const c = chapCounts();
+  if (autoOf(c) === GRP[id]) { snd("non"); toast(GRP[id] === "F" ? "La fin se calcule toute seule : enlève d'abord les galettes du début ou de la transformation." : GRP[id] === "D" ? "Le début se calcule tout seul : enlève d'abord les galettes de la fin ou de la transformation." : "La transformation se calcule toute seule : enlève d'abord les galettes du début ou de la fin."); return false; }
+  const setFirst = (id === "loup" || id === "tombe") && !c[id] && INV.first[id] == null;
+  if (setFirst) INV.first[id] = ++firstN;
+  c[id]++; const m = chapCheck(c);
+  if (m) { if (setFirst) delete INV.first[id]; snd("non"); toast(m); return false; }
+  return true;
+}
 function syncChaperon() {
   if (!INV || INV.s.id !== "chaperon" || INV.playing) return;
-  if (!N("loup")) delete INV.first.loup; if (!N("tombe")) delete INV.first.tombe;
-  const T = INV.zones.tombe; while (T.items.length > avail()) { const e = T.items.pop(); INV.items = INV.items.filter(x => x !== e); e.remove(); }
-  if (!N("tombe")) delete INV.first.tombe;
-  const Z = INV.zones.fin, m = Math.max(0, N("deb") + N("loup") - N("tombe"));
-  while (Z.items.length > m) { const e = Z.items.pop(); INV.items = INV.items.filter(x => x !== e); e.remove(); }
-  while (Z.items.length < m) { const e = mkEl("galette", ...autoPos("fin", "galette", Z.items.length), 7, { cube: INV.cube, fix: true, z: 6 }); e._zone = "fin"; Z.items.push(e); INV.items.push(e); pop(e); }
-  const both = N("loup") && N("tombe"), lf = lupFirst();
-  $(".lab", INV.zones.loup.el).textContent = (both ? (lf ? "1. " : "2. ") : "") + "🐺 Le loup en donne";
-  $(".lab", INV.zones.tombe.el).textContent = (both ? (lf ? "2. " : "1. ") : "") + "💥 Elles tombent";
+  const drop = e => { const Z = INV.zones[e._zone]; Z.items = Z.items.filter(x => x !== e); INV.items = INV.items.filter(x => x !== e); e.remove(); };
+  if (!userN("loup")) delete INV.first.loup; if (!userN("tombe")) delete INV.first.tombe;
+  for (let k = 0; k < 40; k++) { // après un retrait, on corrige une situation devenue impossible
+    const c = chapCounts(); if (!chapCheck(c)) break;
+    const id = c.tombe ? "tombe" : c.loup ? "loup" : null; if (!id) break;
+    drop(INV.zones[id].items.filter(e => !e._auto).pop());
+  }
+  if (!userN("loup")) delete INV.first.loup; if (!userN("tombe")) delete INV.first.tombe;
+  const c = chapCounts(), a = autoOf(c);
+  const bad = chapImpossible(c);
+  const want = { deb: a === "D" && !bad ? c.fin - c.loup + c.tombe : 0, loup: a === "T" ? Math.max(0, c.fin - c.deb) : 0, tombe: a === "T" ? Math.max(0, c.deb - c.fin) : 0, fin: a === "F" ? c.deb + c.loup - c.tombe : 0 };
+  for (const id in want) {
+    const Z = INV.zones[id];
+    let au = Z.items.filter(e => e._auto);
+    while (au.length > want[id]) drop(au.pop());
+    while (au.length < want[id]) { const e = mkEl("galette", ...autoPos(id, "galette", Z.items.length), 7, { cube: INV.cube, fix: true, z: 6 }); e._zone = id; e._auto = true; Z.items.push(e); INV.items.push(e); au.push(e); pop(e); }
+    Z.el.classList.toggle("auto", a === GRP[id]);
+  }
+  const both = N("loup") && N("tombe"), lf = lupFirst(), tag = id => a === GRP[id] ? " (calculé)" : "";
+  $(".lab", INV.zones.deb.el).textContent = "Au début : dans le panier" + (bad ? " : impossible !" : tag("deb"));
+  $(".lab", INV.zones.loup.el).textContent = (both ? (lf ? "1. " : "2. ") : "") + "🐺 Le loup en donne" + tag("loup");
+  $(".lab", INV.zones.tombe.el).textContent = (both ? (lf ? "2. " : "1. ") : "") + "💥 Elles tombent" + tag("tombe");
+  $(".lab", INV.zones.fin.el).textContent = "À la fin : sur la table" + tag("fin");
 }
 function dropNew(type, cx, cy) {
   const [x, y, inside] = sceneXY(cx, cy); if (!inside) return;
@@ -562,7 +603,7 @@ function dropNew(type, cx, cy) {
   if (!id) {
     const inZone = Object.values(INV.zones).some(Z => { const [, zx, zy, zw, zh] = Z.def; return x >= zx && x <= zx + zw && yb >= zy && yb <= zy + zh; });
     if (inZone) snd("non");
-    toast(!inZone ? "Pose-le dans un des cadres en pointillés." : INV.s.id === "blanche" ? "Non : les bonbons roses sont pour Blanche-Neige, les verts pour Prof." : INV.s.id === "chaperon" ? "La table se remplit toute seule : mets les galettes dans le panier, chez le loup ou là où elles tombent." : "Pas ici.");
+    toast(!inZone ? "Pose-le dans un des cadres en pointillés." : INV.s.id === "blanche" ? "Non : les bonbons roses sont pour Blanche-Neige, les verts pour Prof." : "Pas ici.");
     return;
   }
   addItem(id, type, x, yb);
@@ -683,7 +724,9 @@ async function tChaperon(step) {
   } else msg = `Le début et la fin sont pareils : ${plur(n, "galette")}.`;
   await step(msg, null, 400);
 }
-tChaperon.check = () => !N("deb") ? "Mets au moins une galette dans le panier du début." : null;
+tChaperon.check = () => { const c = chapCounts(), n = [c.deb > 0, c.loup + c.tombe > 0, c.fin > 0].filter(Boolean).length;
+  const bad = chapImpossible(c); if (bad) return bad;
+  return n < 2 ? "Remplis deux cadres sur trois : le début, la transformation (le loup ou les galettes qui tombent) ou la fin. Le troisième se calcule tout seul." : (!N("deb") && !N("loup") ? "Il faut au moins une galette au début ou une galette du loup." : null); };
 // pendant l'histoire, la table ne doit pas se recalculer
 // ---------------- Zoo : parties et tout
 async function tZoo(step) {
