@@ -74,6 +74,8 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 .scene{position:relative;aspect-ratio:16/9;height:100%;max-width:100%;border-radius:18px;overflow:hidden;background:#cfe7f7 center/cover no-repeat;box-shadow:0 6px 20px rgba(0,0,0,.18);touch-action:none;user-select:none;-webkit-user-select:none}
 .scene .el{position:absolute;pointer-events:auto;touch-action:none}
 .scene img.el{object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+.scene.abs{background-color:#fbf8f1;background-image:repeating-linear-gradient(0deg,#ebe5d6 0 1px,transparent 1px 40px),repeating-linear-gradient(90deg,#ebe5d6 0 1px,transparent 1px 40px)!important;background-size:auto!important}
+.scene .absHide{visibility:hidden}.scene img.el.ico{filter:none}
 .scene .fix{pointer-events:none}
 .cube{position:absolute;border-radius:12%;box-shadow:inset -4px -5px 0 rgba(0,0,0,.18),inset 3px 3px 0 rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.3);border:2px solid rgba(0,0,0,.35)}
 .zone{position:absolute;border:3px dashed rgba(255,255,255,.95);border-radius:18px;background:rgba(255,255,255,.16);box-shadow:0 0 0 2px rgba(0,0,0,.18) inset}
@@ -340,7 +342,7 @@ function fade(el, to, ms = 400) { const from = getComputedStyle(el).opacity; el.
 function pop(el, ms = 350) { try { return el.animate([{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .7 }, { transform: "scale(1)", opacity: 1 }], { duration: ms }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
 function pulse(el) { try { el.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 500 }); } catch (e) {} }
 function badge(x, y, t, col) { const b = document.createElement("div"); b.className = "badge"; b.style.left = x + "%"; b.style.top = y + "%"; if (col) b.style.background = col; b.textContent = t; scene.append(b); pop(b); return b; }
-function clearScene() { $$(".el,.zone,.badge,.bars", scene).forEach(e => e.remove()); $("#story").classList.remove("on"); $("#story").innerHTML = ""; }
+function clearScene() { scene.classList.remove("abs"); $$(".el,.zone,.badge,.bars", scene).forEach(e => e.remove()); $("#story").classList.remove("on"); $("#story").innerHTML = ""; }
 function sceneXY(cx, cy) { const r = scene.getBoundingClientRect(); return [(cx - r.left) / r.width * 100, (cy - r.top) / r.height * 100, cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom]; }
 function inTray(cx, cy) { const r = $("#tray").getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top - 10 && cy <= r.bottom; }
 // glisser : crée un fantôme qui suit le doigt
@@ -414,10 +416,11 @@ function openTri(s) {
 // zones : [id, x, y, w, h, étiquette, types acceptés, taille des éléments, max]
 const CFG = {
   chaperon: { fixed: [["chaperon", 14, 84, 34], ["panier", 24, 86, 13], ["meregrand", 88, 82, 33], ["table", 76, 88, 16]],
-    zones: [["deb", 3, 30, 33, 50, "Au début : dans le panier", ["galette"], 7, 15], ["fin", 58, 30, 39, 42, "À la fin : sur la table", ["galette"], 7, 15]], tray: ["galette"] },
+    zones: [["deb", 3, 22, 28, 46, "Au début : dans le panier", ["galette"], 7, 15], ["loup", 34, 8, 29, 34, "🐺 Le loup en donne", ["galette"], 7, 10],
+      ["tombe", 34, 54, 29, 32, "💥 Elles tombent", ["galette"], 7, 15], ["fin", 67, 14, 30, 42, "À la fin : sur la table", [], 7, 25, "galette"]], tray: ["galette"] },
   zoo: { fixed: [], zones: [["enc", 6, 40, 88, 56, "Dans le grand enclos", ["tigre", "panda", "croco"], 17, 18]], tray: ["tigre", "panda", "croco"] },
   pirates: { fixed: [["coffre", 50, 58, 19]], zones: [["cof", 33, 8, 34, 30, "Dans le coffre", ["piece"], 6.5, 20], ["pla", 4, 62, 92, 36, "Les pirates sur la plage", ["pirate"], 30, 6]], tray: ["pirate", "piece"] },
-  blanche: { fixed: [["princesse", 9, 56, 36], ["prof", 9, 95, 27]], zones: [["bn", 19, 26, 78, 30, "Les bonbons de Blanche-Neige", ["bonbon_fraise", "bonbon_menthe"], 6, 18], ["pr", 19, 64, 78, 30, "Les bonbons de Prof", ["bonbon_fraise", "bonbon_menthe"], 6, 18]], tray: ["bonbon_fraise", "bonbon_menthe"] },
+  blanche: { fixed: [["princesse", 9, 56, 36], ["prof", 9, 95, 27]], zones: [["bn", 19, 26, 78, 30, "Les bonbons roses de Blanche-Neige", ["bonbon_fraise"], 6, 18], ["pr", 19, 64, 78, 30, "Les bonbons verts de Prof", ["bonbon_menthe"], 6, 18]], tray: ["bonbon_fraise", "bonbon_menthe"] },
   lievre: { fixed: [["lievre", 9, 54, 16], ["tortue", 9, 78, 14]], zones: [["li", 20, 32, 77, 23, "Temps du lièvre (1 chrono = 1 minute)", ["chrono"], 8.5, 15], ["to", 20, 58, 77, 23, "Temps de la tortue", ["chrono"], 8.5, 15]], tray: ["chrono"] },
   bus: { fixed: [["bus", 24, 97, 34]], zones: [["dep", 3, 52, 42, 38, "Dans le bus au départ", ["passager", "passagere"], 6, 10], ["m1", 48, 26, 24, 33, "Arrêt 1 : montent", ["passager", "passagere"], 14, 6],
     ["d1", 48, 64, 24, 33, "Arrêt 1 : descendent", ["passager", "passagere"], 14, 6], ["m2", 74, 26, 24, 33, "Arrêt 2 : montent", ["passager", "passagere"], 14, 6], ["d2", 74, 64, 24, 33, "Arrêt 2 : descendent", ["passager", "passagere"], 14, 6]], tray: ["passager", "passagere"] }
@@ -426,12 +429,13 @@ let INV = null;
 function openInv(s, cube) {
   show("scene", (cube ? "Inventer avec les cubes — " : "Inventer — ") + s.titre); clearScene();
   scene.style.backgroundImage = `url(img/decors/${s.id}.jpg)`;
-  const C = CFG[s.id]; INV = { s, cube, C, zones: {}, fixed: {}, items: [] };
+  const C = CFG[s.id]; INV = { s, cube, C, zones: {}, fixed: {}, items: [], first: {} };
   C.fixed.forEach(([t, x, y, h]) => { INV.fixed[t] = mkEl(t, x, y, h, { fix: true, z: 4 }); });
   C.zones.forEach(z => {
-    const [id, x, y, w, h, lab, acc, sz, mx] = z;
+    const [id, x, y, w, h, lab, acc, sz, mx, auto] = z;
     const d = document.createElement("div"); d.className = "zone"; Object.assign(d.style, { left: x + "%", top: y + "%", width: w + "%", height: h + "%" });
-    d.innerHTML = `<div class="zl${y < 12 ? " in" : ""}"><span>${lab}</span><button data-d="-1">−</button><span class="cnt">0</span><button data-d="1">+</button></div>`;
+    d.innerHTML = auto ? `<div class="zl${y < 12 ? " in" : ""}"><span class="lab">${lab}</span> = <span class="cnt">0</span></div>`
+      : `<div class="zl${y < 12 ? " in" : ""}"><span class="lab">${lab}</span><button data-d="-1">−</button><span class="cnt">0</span><button data-d="1">+</button></div>`;
     scene.append(d); INV.zones[id] = { def: z, el: d, items: [] };
     $$("button", d).forEach(b => { b.onpointerdown = e => e.stopPropagation(); b.onclick = () => +b.dataset.d > 0 ? addAuto(id) : removeLast(id); });
   });
@@ -451,6 +455,8 @@ function zoneAt(x, y, type) {
 function addItem(id, type, x, y) {
   const Z = INV.zones[id], [, zx, zy, zw, zh, , , sz, mx] = Z.def;
   if (Z.items.length >= mx) { toast(`Pas plus de ${mx} ici.`); return null; }
+  if (id === "tombe" && N("tombe") + 1 > avail()) { snd("non"); toast(N("deb") ? "Il n'y a pas assez de galettes dans le panier pour en faire tomber une de plus !" : "Mets d'abord des galettes dans le panier."); return null; }
+  if ((id === "loup" || id === "tombe") && !Z.items.length && INV.first[id] == null) INV.first[id] = ++firstN;
   const el = mkEl(type, 0, 0, type === "croco" ? sz * .5 : sz, { cube: INV.cube, z: 6 });
   const hx = el._w / 2 + .5, hy = el._h + .5;
   place(el, Math.max(zx + hx, Math.min(zx + zw - hx, x)), Math.max(zy + hy, Math.min(zy + zh - .5, y)));
@@ -473,23 +479,48 @@ function placeBusHead(el, i) { // têtes dans les fenêtres du bus (sans cubes)
 }
 function removeEl(el) { const Z = INV.zones[el._zone]; Z.items = Z.items.filter(e => e !== el); INV.items = INV.items.filter(e => e !== el); el.remove(); if (el._zone === "dep") Z.items.forEach((e, i) => placeBusHead(e, i)); count(); }
 function removeLast(id) { const Z = INV.zones[id]; if (Z.items.length) removeEl(Z.items[Z.items.length - 1]); }
+function autoPos(id, type, n) {
+  const [, zx, zy, zw, zh, , , sz] = INV.zones[id].def;
+  const w = (INV.cube && CUBE[type] ? Math.min(sz, 7) / W2H() : wPct(type, sz)) * 1.15, h = (INV.cube && CUBE[type] ? Math.min(sz, 7) : sz) * 1.12;
+  const cols = Math.max(1, Math.floor((zw - 2) / w)), col = n % cols, row = Math.floor(n / cols);
+  return [zx + 1 + w / 2 + col * w, zy + zh - 1 - row * h];
+}
 function addAuto(id) {
   const Z = INV.zones[id], [, zx, zy, zw, zh, , acc, sz] = Z.def, n = Z.items.length;
   const type = acc.length > 1 ? acc[n % acc.length] : acc[0];
   if (INV.s.id === "zoo") { const t = ["tigre", "panda", "croco"]; return addItem(id, t[n % 3], zx + 8 + (n % 6) * (zw - 12) / 5, zy + zh * (n < 6 ? .5 : .95)); }
-  const w = (INV.cube && CUBE[type] ? Math.min(sz, 7) / W2H() : wPct(type, sz)) * 1.15, h = (INV.cube && CUBE[type] ? Math.min(sz, 7) : sz) * 1.12;
-  const cols = Math.max(1, Math.floor((zw - 2) / w)), col = n % cols, row = Math.floor(n / cols);
-  addItem(id, type, zx + 1 + w / 2 + col * w, zy + zh - 1 - row * h);
+  addItem(id, type, ...autoPos(id, type, n));
+}
+// Chaperon : la table de la fin se remplit toute seule (début + loup − tombées)
+let firstN = 0;
+const lupFirst = () => INV.first.loup != null && (INV.first.tombe == null || INV.first.loup < INV.first.tombe);
+function avail() { return N("deb") + (lupFirst() ? N("loup") : 0); }
+function syncChaperon() {
+  if (!INV || INV.s.id !== "chaperon" || INV.playing) return;
+  if (!N("loup")) delete INV.first.loup; if (!N("tombe")) delete INV.first.tombe;
+  const T = INV.zones.tombe; while (T.items.length > avail()) { const e = T.items.pop(); INV.items = INV.items.filter(x => x !== e); e.remove(); }
+  if (!N("tombe")) delete INV.first.tombe;
+  const Z = INV.zones.fin, m = Math.max(0, N("deb") + N("loup") - N("tombe"));
+  while (Z.items.length > m) { const e = Z.items.pop(); INV.items = INV.items.filter(x => x !== e); e.remove(); }
+  while (Z.items.length < m) { const e = mkEl("galette", ...autoPos("fin", "galette", Z.items.length), 7, { cube: INV.cube, fix: true, z: 6 }); e._zone = "fin"; Z.items.push(e); INV.items.push(e); pop(e); }
+  const both = N("loup") && N("tombe"), lf = lupFirst();
+  $(".lab", INV.zones.loup.el).textContent = (both ? (lf ? "1. " : "2. ") : "") + "🐺 Le loup en donne";
+  $(".lab", INV.zones.tombe.el).textContent = (both ? (lf ? "2. " : "1. ") : "") + "💥 Elles tombent";
 }
 function dropNew(type, cx, cy) {
   const [x, y, inside] = sceneXY(cx, cy); if (!inside) return;
   const sz = (INV.C.zones.find(z => z[6].includes(type)) || [])[7] || 8;
   const yb = y + (INV.cube && CUBE[type] ? Math.min(sz, 7) : sz) / 2;
   const id = zoneAt(x, yb, type) || zoneAt(x, y, type);
-  if (!id) { toast("Pose-le dans un des cadres en pointillés."); return; }
+  if (!id) {
+    const inZone = Object.values(INV.zones).some(Z => { const [, zx, zy, zw, zh] = Z.def; return x >= zx && x <= zx + zw && yb >= zy && yb <= zy + zh; });
+    if (inZone) snd("non");
+    toast(!inZone ? "Pose-le dans un des cadres en pointillés." : INV.s.id === "blanche" ? "Non : les bonbons roses sont pour Blanche-Neige, les verts pour Prof." : INV.s.id === "chaperon" ? "La table se remplit toute seule : mets les galettes dans le panier, chez le loup ou là où elles tombent." : "Pas ici.");
+    return;
+  }
   addItem(id, type, x, yb);
 }
-function count() { for (const id in INV.zones) $(".cnt", INV.zones[id].el).textContent = INV.zones[id].items.length; }
+function count() { syncChaperon(); for (const id in INV.zones) $(".cnt", INV.zones[id].el).textContent = INV.zones[id].items.length; }
 const N = id => INV.zones[id].items.length;
 
 // ------------------------------------------------------------------ INVENTER : récit et animation
@@ -515,12 +546,22 @@ function barsPanel(title, rows) { // rows: [{lab, segs:[{n, col, txt, dash, top}
   scene.append(p); try { p.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 500 }); } catch (e) {}
   return p;
 }
-async function tell() {
+// mode abstrait : décor et objets effacés, personnages remplacés par une icône simple
+const PERSO = { chaperon: "#E53935", meregrand: "#8D6E63", loup: "#607D8B", pirate: "#37474F", perroquet: "#2E9E44", princesse: "#D81B60", prof: "#26A69A", lievre: "#F57C00", tortue: "#558B2F" };
+const icon = c => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100"><circle cx="30" cy="19" r="15" fill="${c}"/><path d="M6 100V60a24 24 0 0 1 48 0V100z" fill="${c}"/></svg>`);
+function absEl(el, on) {
+  if (el.tagName !== "IMG") return;
+  if (on) { if (PERSO[el._type]) { if (!el._src) el._src = el.src; el.src = icon(PERSO[el._type]); el.classList.add("ico"); } else el.classList.add("absHide"); }
+  else { if (el._src) { el.src = el._src; el._src = null; } el.classList.remove("ico", "absHide"); }
+}
+function setAbs(on) { if (INV) INV.abs = on; scene.classList.toggle("abs", on); $$(".el", scene).forEach(el => absEl(el, on)); }
+async function tell(onlyAbs) {
+  onlyAbs = onlyAbs === true;
   const s = INV.s, run = ++RUN; TEXT = []; INV.playing = true;
   const ok = () => run === RUN;
   const step = async (html, f, pause = 1600) => { if (!ok()) throw 0; say(html); if (f) await f(); if (!ok()) throw 0; await wait(pause); if (!ok()) throw 0; };
   const snap = INV.items.map(el => [el, el._x, el._y, el.style.opacity]);
-  const restore = () => { $$(".badge,.bars", scene).forEach(e => e.remove()); $$(".el.tmp", scene).forEach(e => e.remove()); snap.forEach(([el, x, y, o]) => { el.style.opacity = o || ""; el.style.display = ""; el.classList.remove("ok", "ko"); place(el, x, y); }); Object.values(INV.fixed).forEach(f => { place(f, f._ox ?? f._x, f._oy ?? f._y); f.style.opacity = ""; }); zonesHide(false); $("#story").classList.remove("on"); INV.playing = false; };
+  const restore = () => { $$(".badge,.bars", scene).forEach(e => e.remove()); $$(".el.tmp", scene).forEach(e => e.remove()); snap.forEach(([el, x, y, o]) => { el.style.opacity = o || ""; el.style.display = ""; el.classList.remove("ok", "ko"); place(el, x, y); }); Object.values(INV.fixed).forEach(f => { place(f, f._ox ?? f._x, f._oy ?? f._y); f.style.opacity = ""; }); zonesHide(false); $("#story").classList.remove("on"); INV.playing = false; setAbs(false); };
   Object.values(INV.fixed).forEach(f => { f._ox = f._x; f._oy = f._y; });
   const err = m => { INV.playing = false; dialog(`<h3>Il manque quelque chose</h3><p>${m}</p>`, [["D'accord", ""]]); };
   try {
@@ -528,50 +569,75 @@ async function tell() {
     const pre = fn.check && fn.check(); if (pre) return err(pre);
     setBar([["⏹ Arrêter", () => { RUN++; restore(); openBarInv(); }, "warn"], "|", ["📖 Texte", showText, "alt"]]);
     zonesHide(true);
+    if (onlyAbs) setAbs(true);
     await fn(step);
     if (!ok()) return;
+    if (INV.cube && !onlyAbs) { // 2e passage : seulement les cubes
+      await wait(1800); if (!ok()) return;
+      restore(); INV.playing = true; zonesHide(true); setAbs(true); TEXT = [];
+      say(`Maintenant, la même histoire… avec ${K("seulement les cubes")} !`); TEXT = [];
+      await wait(2600); if (!ok()) return;
+      await fn(step);
+      if (!ok()) return;
+    }
     INV.playing = false;
-    setBar([["✏️ Modifier", () => { restore(); openBarInv(); }, "alt"], ["↺ Rejouer", () => { restore(); tell(); }, "alt"], "|", ["📖 Lire le texte", showText, "go"]]);
+    setBar([["✏️ Modifier", () => { restore(); openBarInv(); }, "alt"], ["↺ Rejouer", () => { restore(); tell(); }, "alt"], ...(INV.cube ? [["🧊 Cubes seuls", () => { restore(); tell(true); }, "alt"]] : []), "|", ["📖 Lire le texte", showText, "go"]]);
   } catch (e) { if (e !== 0) console.error(e); }
 }
 function openBarInv() { const s = INV.s, cube = INV.cube; setBar([["← Décors", () => openDecor(cube ? "inv-cube" : "inv-img"), "alt"], ["🗑 Tout enlever", () => openInv(s, cube), "alt"], "|", ["📖 Texte", showText, "alt", "bTxt"], ["▶ Raconter l'histoire", tell, "go", "bTell"]]); if (!TEXT.length) $("#bTxt").style.display = "none"; }
 const items = id => INV.zones[id].items;
-const tmp = (type, x, y, h, opt = {}) => { const e = mkEl(type, x, y, h, Object.assign({ cube: INV.cube, z: 7 }, opt)); e.classList.add("tmp"); return e; };
+const tmp = (type, x, y, h, opt = {}) => { const e = mkEl(type, x, y, h, Object.assign({ cube: INV.cube, z: 7 }, opt)); e.classList.add("tmp"); if (INV.abs) absEl(e, true); return e; };
 
 // ---------------- Chaperon rouge : transformation
 async function tChaperon(step) {
-  const n = N("deb"), m = N("fin"), girl = INV.fixed.chaperon, pan = INV.fixed.panier, gp = items("deb"), gt = items("fin");
-  gt.forEach(e => e.style.opacity = 0);
+  const n = N("deb"), g = N("loup"), p = N("tombe"), m = n + g - p, lf = lupFirst();
+  const girl = INV.fixed.chaperon, pan = INV.fixed.panier, gp = items("deb"), gl = items("loup"), gf = items("tombe"), gt = items("fin");
+  gt.forEach(e => e.style.opacity = 0); gf.forEach(e => e.style.opacity = 0);
+  const slot = k => [pan._x - 5 + (k % 5) * 2.5, pan._y - pan._h * .45 - Math.floor(k / 5) * 3];
   await step(`Au ${K("début")}, le Petit Chaperon rouge a ${K(plur(n, "galette"))} dans son panier.`, async () => { gp.forEach((e, i) => setTimeout(() => pulse(e), i * 120)); });
-  // les galettes rejoignent le panier
-  const inBasket = (i, k) => [pan._x - 4 + (i % 5) * 2 - 0 + (i % 5) * 0, pan._y - pan._h * .55 - Math.floor(i / 5) * 3];
-  await step("Elle met les galettes dans son panier et part chez Mère-grand, à travers la forêt.", async () => {
-    await Promise.all(gp.map((e, i) => moveTo(e, pan._x - 5 + (i % 5) * 2.5, pan._y - pan._h * .45 - Math.floor(i / 5) * 3, 700)));
-    const dx = 22; await Promise.all([moveTo(girl, girl._x + dx, girl._y, 1600), moveTo(pan, pan._x + dx, pan._y, 1600), ...gp.map(e => moveTo(e, e._x + dx, e._y, 1600))]);
+  await step("Elle part chez Mère-grand, à travers la forêt.", async () => {
+    await Promise.all(gp.map((e, i) => moveTo(e, ...slot(i), 700)));
+    gl.forEach(e => e.style.opacity = .35);
+    const dx = 20; await Promise.all([moveTo(girl, girl._x + dx, girl._y, 1600), moveTo(pan, pan._x + dx, pan._y, 1600), ...gp.map(e => moveTo(e, e._x + dx, e._y, 1600))]);
   });
   let carry = gp.slice();
-  if (n > m) {
-    const lost = carry.splice(m, n - m);
-    await step(`Oh ! Elle trébuche sur une racine : ${K(plur(n - m, "galette"))} ${n - m > 1 ? "tombent" : "tombe"} du panier. Elle les a ${K("perdue" + (n - m > 1 ? "s" : ""))}.`, async () => {
-      await Promise.all(lost.map((e, i) => moveTo(e, e._x - 6 + i * 3.2, 97, 900, "cubic-bezier(.5,0,1,1)").then(() => fade(e, .35))));
-    }, 1800);
-  } else if (m > n) {
+  const wolfStep = async () => {
     const wolf = tmp("loup", 104, 84, 33, { cube: false });
-    await step(`Mais il n'y a pas assez de galettes pour Mère-grand ! Le ${K("loup cuisinier")} arrive : il en prépare ${K(plur(m - n, "galette"))} de plus et les lui donne. Elle en a ${K("gagné")} ${m - n}.`, async () => {
+    await step(`Dans la forêt, elle rencontre le ${K("loup cuisinier")}. Il lui donne ${K(plur(g, "galette"))} toutes chaudes : elle en a ${K("gagné")} ${g}. Dans le panier, il y en a maintenant ${carry.length + g}.`, async () => {
       await moveTo(wolf, 62, 84, 1300);
-      for (let i = 0; i < m - n; i++) { const g = tmp("galette", 60, 70, 7); pop(g); const k = n + i; await moveTo(g, pan._x - 5 + (k % 5) * 2.5, pan._y - pan._h * .45 - Math.floor(k / 5) * 3, 500); carry.push(g); }
+      for (const e of gl) { e.style.opacity = 1; e.style.zIndex = 9; await moveTo(e, ...slot(carry.length), 550); carry.push(e); }
       moveTo(wolf, 112, 84, 1200);
     }, 1800);
-  } else await step("Elle fait très attention : elle n'en perd aucune et n'en gagne aucune.", null, 1400);
-  await step(`Elle arrive chez Mère-grand et pose ${K(plur(m, "galette"))} sur la table. C'est la ${K("fin")} de l'histoire.`, async () => {
+  };
+  const fallStep = async () => {
+    const lost = carry.splice(carry.length - p, p);
+    await step(`Oh ! Elle trébuche sur une racine : ${K(plur(p, "galette"))} ${p > 1 ? "tombent" : "tombe"} du panier. Elle les a ${K("perdue" + (p > 1 ? "s" : ""))}. Il lui en reste ${carry.length}.`, async () => {
+      await Promise.all(lost.map((e, i) => moveTo(e, e._x - 6 + i * 3, 97, 900, "cubic-bezier(.5,0,1,1)").then(() => fade(e, .35))));
+    }, 1800);
+  };
+  if (!g && !p) await step("Elle fait très attention : elle n'en perd aucune et n'en gagne aucune.", null, 1400);
+  else if (lf) { if (g) await wolfStep(); if (p) await fallStep(); }
+  else { if (p) await fallStep(); if (g) await wolfStep(); }
+  await step(m ? `Elle arrive chez Mère-grand et pose ${K(plur(m, "galette"))} sur la table. C'est la ${K("fin")} de l'histoire.` : `Elle arrive chez Mère-grand… mais il n'y a plus aucune galette sur la table ! C'est la ${K("fin")} de l'histoire.`, async () => {
     const dx = 66 - girl._x; await Promise.all([moveTo(girl, 66, girl._y, 1500), moveTo(pan, pan._x + dx, pan._y, 1500), ...carry.map(e => moveTo(e, e._x + dx, e._y, 1500))]);
     await Promise.all(carry.map((e, i) => gt[i] ? moveTo(e, gt[i]._x, gt[i]._y, 800) : fade(e, 0)));
   }, 1600);
-  if (n >= m) barsPanel("Avec les barres", [{ lab: "", segs: [{ n, col: "#E53935", txt: `DÉBUT : ${n}`, top: 1 }], mt: 1 }, { lab: "", segs: [...(n - m ? [{ n: n - m, col: "#1E63C4", txt: `PERDU : ${n - m}` }] : []), ...(m ? [{ n: m, col: "#F9C80E", txt: `FIN : ${m}` }] : [])] }]);
-  else barsPanel("Avec les barres", [{ lab: "", segs: [{ n: m, col: "#F9C80E", txt: `FIN : ${m}`, top: 1 }], mt: 1 }, { lab: "", segs: [{ n, col: "#E53935", txt: `DÉBUT : ${n}` }, { n: m - n, col: "#2E9E44", txt: `GAGNÉ : ${m - n}` }] }]);
-  await step(n > m ? `Avec les barres : en haut, le ${K("début")} (${n}). En dessous, ce qui est ${K("perdu")} (${n - m}) et ce qui reste à la ${K("fin")} (${m}).` : n < m ? `Avec les barres : quand on gagne, c'est la ${K("fin")} qui est la plus grande (${m}). En dessous, le ${K("début")} (${n}) et ce qui est ${K("gagné")} (${m - n}).` : `Le début et la fin sont pareils : ${n} galettes.`, null, 400);
+  const R = "#E53935", B = "#1E63C4", Y = "#F9C80E", G = "#2E9E44", nz = a => a.filter(x => x.n);
+  let msg;
+  if (g && p) {
+    barsPanel("Avec les barres", [{ segs: nz([{ n, col: R, txt: `DÉBUT : ${n}`, top: 1 }, { n: g, col: G, txt: `GAGNÉ : ${g}`, top: 1 }]), mt: 1 }, { segs: nz([{ n: p, col: B, txt: `PERDU : ${p}` }, { n: m, col: Y, txt: `FIN : ${m}` }]) }]);
+    msg = `Avec les barres : en haut, le ${K("début")} (${n}) et ce qui est ${K("gagné")} (${g}). En dessous, ce qui est ${K("perdu")} (${p}) et la ${K("fin")} (${m}). Les deux barres ont la même longueur.`;
+  } else if (p) {
+    barsPanel("Avec les barres", [{ segs: [{ n, col: R, txt: `DÉBUT : ${n}`, top: 1 }], mt: 1 }, { segs: nz([{ n: p, col: B, txt: `PERDU : ${p}` }, { n: m, col: Y, txt: `FIN : ${m}` }]) }]);
+    msg = `Avec les barres : quand on perd, c'est le ${K("début")} qui est le plus grand (${n}). En dessous, ce qui est ${K("perdu")} (${p}) et ce qui reste à la ${K("fin")} (${m}).`;
+  } else if (g) {
+    barsPanel("Avec les barres", [{ segs: [{ n: m, col: Y, txt: `FIN : ${m}`, top: 1 }], mt: 1 }, { segs: [{ n, col: R, txt: `DÉBUT : ${n}` }, { n: g, col: G, txt: `GAGNÉ : ${g}` }] }]);
+    msg = `Avec les barres : quand on gagne, c'est la ${K("fin")} qui est la plus grande (${m}). En dessous, le ${K("début")} (${n}) et ce qui est ${K("gagné")} (${g}).`;
+  } else msg = `Le début et la fin sont pareils : ${plur(n, "galette")}.`;
+  await step(msg, null, 400);
 }
 tChaperon.check = () => !N("deb") ? "Mets au moins une galette dans le panier du début." : null;
+// pendant l'histoire, la table ne doit pas se recalculer
 // ---------------- Zoo : parties et tout
 async function tZoo(step) {
   const all = items("enc"), by = t => all.filter(e => e._type === t), parts = ["tigre", "panda", "croco"].filter(t => by(t).length);
@@ -609,7 +675,8 @@ async function tPirates(step) {
     return;
   }
   const got = pir.map(() => 0);
-  const pile = (j, k) => { const pp = pir[j], w = coins[0]._w * .9; return [pp._x - w * 1.5 + (k % 4) * w, Math.min(98, pp._y) - Math.floor(k / 4) * coins[0]._h * .7]; };
+  const pile = (j, k) => { const pp = pir[j], w = coins[0]._w * .9; return [pp._x + ((k % 3) - 1) * w, pp._y - pp._h - 1 - Math.floor(k / 3) * coins[0]._h * .75]; };
+  const pileTop = j => pir[j]._y - pir[j]._h - 1 - Math.ceil(Math.max(1, got[j]) / 3) * coins[0]._h * .75 - coins[0]._h;
   await step(`Ils partagent : une pièce pour chaque pirate, chacun son tour, pour que ${K("chaque")} pirate ait la même chose.`, async () => {
     for (let i = 0; i < q * p; i++) { const j = i % p, e = coins[i]; e.style.zIndex = 9; const [x, y] = pile(j, got[j]++); await moveTo(e, x, y, Math.max(220, 520 - c * 12)); }
   }, 1200);
@@ -619,7 +686,7 @@ async function tPirates(step) {
     const par = tmp("perroquet", 88, 40, 20, { cube: false }); pop(par);
     await step(`Le ${K("perroquet")} garde ${r > 1 ? "les " + r + " pièces qui restent" : "la pièce qui reste"}.`, async () => { await Promise.all(coins.slice(q * p).map((e, i) => moveTo(e, 84 + (i % 4) * 2.4, 44 + Math.floor(i / 4) * 4, 900))); }, 1400);
   }
-  await step(q ? `${K("Chaque")} pirate a ${K(plur(q, "pièce"))}.` : `Il n'y a pas assez de pièces pour en donner une à chaque pirate !`, async () => { pir.forEach(pp => badge(pp._x, pp._y - pp._h - 1, q)); }, 1600);
+  await step(q ? `${K("Chaque")} pirate a ${K(plur(q, "pièce"))}.` : `Il n'y a pas assez de pièces pour en donner une à chaque pirate !`, async () => { pir.forEach((pp, j) => badge(pp._x, pileTop(j), q)); }, 1600);
   $$(".badge", scene).forEach(b => b.remove());
   const segs = []; for (let j = 0; j < p; j++) segs.push({ n: q, col: j % 2 ? "#2E9E44" : "#1E63C4", txt: j === 0 ? `CHAQUE : ${q}` : `${q}` });
   if (r) segs.push({ n: r, col: "#7B3FA0", txt: `RESTE : ${r}` });
