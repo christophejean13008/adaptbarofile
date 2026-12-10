@@ -213,9 +213,17 @@ const IT = {
   pirate: ["le pirate", "pirates", 32], coffre: ["le coffre au trésor", "pirates", 19], piece: ["la pièce d'or", "pirates", 7], perroquet: ["le perroquet", "pirates", 20],
   princesse: ["Blanche-Neige", "blanche", 36], prof: ["Prof, le nain", "blanche", 27], bonbon_fraise: ["le bonbon à la fraise", "blanche", 6], bonbon_menthe: ["le bonbon à la menthe", "blanche", 6],
   lievre: ["le lièvre", "lievre", 16], tortue: ["la tortue", "lievre", 14], chrono: ["le chronomètre", "lievre", 9],
-  bus: ["l'autobus", "bus", 34], passager: ["le passager", "bus", 20], passagere: ["la passagère", "bus", 20]
+  bus: ["l'autobus", "bus", 34], passager: ["le passager", "bus", 20], passagere: ["la passagère", "bus", 20],
+  jeton: ["un animal (jeton)", "zoo", 9], fois: ["une fois", "lievre", 9]
 };
-const CUBE = { galette: "#F57C00", tigre: "#F9C80E", panda: "#2E9E44", croco: "#7B3FA0", piece: "#FFB300", bonbon_fraise: "#E53935", bonbon_menthe: "#26A69A", chrono: "#1E63C4", passager: "#1E63C4", passagere: "#5C6BC0" };
+const TOKENS = ["jeton", "fois"]; // jetons des cadres « en tout » et « fois » : pas dans le tri
+AR.jeton = 1; AR.fois = 1;
+const ICON_SVG = {
+  jeton: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#1E63C4" stroke="#0d3d80" stroke-width="6"/><g fill="#fff"><ellipse cx="50" cy="63" rx="17" ry="14"/><circle cx="29" cy="43" r="8"/><circle cx="42" cy="31" r="8"/><circle cx="58" cy="31" r="8"/><circle cx="71" cy="43" r="8"/></g></svg>',
+  fois: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#7B3FA0" stroke="#4a1f66" stroke-width="6"/><path d="M33 33 L67 67 M67 33 L33 67" stroke="#fff" stroke-width="12" stroke-linecap="round"/></svg>'
+};
+const SRC = t => ICON_SVG[t] ? "data:image/svg+xml;utf8," + encodeURIComponent(ICON_SVG[t]) : P + t + ".png";
+const CUBE = { galette: "#F57C00", tigre: "#F9C80E", panda: "#2E9E44", croco: "#7B3FA0", piece: "#FFB300", bonbon_fraise: "#E53935", bonbon_menthe: "#26A69A", chrono: "#1E63C4", passager: "#1E63C4", passagere: "#5C6BC0", jeton: "#1E63C4", fois: "#7B3FA0" };
 // ------------------------------------------------------------------ histoires
 const D = (t, f, a, b, ico = "📄", sub = "") => ({ t, f, a, b, ico, sub });
 const F4 = (id, r1, r2, r3, r4) => [D("Fiche 1 — Je remets l'histoire dans l'ordre", `pdf/histoires/fiches/${id}_1_ordre.pdf`, ...r1, "✂️"), D("Fiche 2 — Je colle les mots de l'histoire", `pdf/histoires/fiches/${id}_2_mots.pdf`, ...r2, "🏷️"),
@@ -230,7 +238,7 @@ const ST = [
   { id: "bus", titre: "L'autobus", type: "Gains et pertes", lv: [5, 7], jeu: ["Jeu : le bus de l'école", 5, 7], fi: GRANDS }
 ];
 ST.forEach(s => {
-  s.items = Object.keys(IT).filter(k => IT[k][1] === s.id);
+  s.items = Object.keys(IT).filter(k => IT[k][1] === s.id && !TOKENS.includes(k));
   s.docs = [D("Album à raconter (à montrer à la classe)", `pdf/histoires/album_${s.id}.pdf`, s.lv[0], s.lv[1], "📖", "Une grande image par page, le texte dessous")]
     .concat(F4(s.id, ...s.fi)).concat([D(s.jeu[0], `pdf/histoires/jeu_${s.id}.pdf`, s.jeu[1], s.jeu[2], "🎲", "Règle, plateau et cartes à découper")]);
 });
@@ -382,7 +390,7 @@ function mkEl(type, x, y, h, { cube = false, fix = false, z = 5 } = {}) {   // (
     el = document.createElement("div"); el.className = "el cube"; el.style.background = CUBE[type];
     const s = Math.min(h, 7); el._w = s / W2H(); el._h = s;
   } else {
-    el = document.createElement("img"); el.className = "el"; el.src = P + type + ".png"; el.alt = IT[type] ? IT[type][0] : type; el.draggable = false;
+    el = document.createElement("img"); el.className = "el"; el.src = SRC(type); el.alt = IT[type] ? IT[type][0] : type; el.draggable = false;
     el._w = wPct(type, h); el._h = h;
   }
   if (fix) el.classList.add("fix");
@@ -408,7 +416,7 @@ function inTray(cx, cy) { const r = $("#tray").getBoundingClientRect(); return c
 // glisser : crée un fantôme qui suit le doigt
 function drag(e, type, cube, onEnd) {
   e.preventDefault();
-  const g = cube && CUBE[type] ? Object.assign(document.createElement("div"), { className: "ghost cube" }) : Object.assign(document.createElement("img"), { className: "ghost", src: P + type + ".png" });
+  const g = cube && CUBE[type] ? Object.assign(document.createElement("div"), { className: "ghost cube" }) : Object.assign(document.createElement("img"), { className: "ghost", src: SRC(type) });
   const hPx = Math.max(56, Math.min(140, scene.clientHeight * Math.min(IT[type][2], 24) / 100));
   if (g.tagName === "DIV") { g.style.background = CUBE[type]; g.style.width = g.style.height = Math.max(40, scene.clientHeight * .07) + "px"; } else { g.style.height = hPx + "px"; }
   document.body.append(g);
@@ -423,7 +431,7 @@ function setBar(items) {
 }
 function trayItem(type, cube) {
   const d = document.createElement("div"); d.className = "it"; d._type = type;
-  if (cube && CUBE[type]) d.innerHTML = `<img src="${P + type}.png" alt=""><small>devient 🧊</small>`; else d.innerHTML = `<img src="${P + type}.png" alt="${IT[type][0]}">`;
+  if (cube && CUBE[type]) d.innerHTML = `<img src="${SRC(type)}" alt=""><small>devient 🧊</small>`; else d.innerHTML = `<img src="${SRC(type)}" alt="${IT[type][0]}">`;
   return d;
 }
 
@@ -431,7 +439,7 @@ function trayItem(type, cube) {
 function openTri(s) {
   show("scene", "Trier les histoires"); clearScene();
   scene.style.backgroundImage = `url(img/decors/${s.id}.jpg)`;
-  const others = Object.keys(IT).filter(k => IT[k][1] !== s.id && !["table"].includes(k));
+  const others = Object.keys(IT).filter(k => IT[k][1] !== s.id && !["table", ...TOKENS].includes(k));
   const dis = others.sort(() => Math.random() - .5).slice(0, 7);
   const pool = s.items.concat(dis).sort(() => Math.random() - .5);
   const tray = $("#tray"); tray.innerHTML = "";
@@ -478,11 +486,11 @@ const CFG = {
   chaperon: { fixed: [["chaperon", 14, 84, 34], ["panier", 24, 86, 13], ["meregrand", 88, 82, 33], ["table", 76, 88, 16]],
     zones: [["deb", 3, 22, 28, 46, "Au début : dans le panier", ["galette"], 7, 15], ["loup", 34, 8, 29, 34, "🐺 Le loup en donne", ["galette"], 7, 10],
       ["tombe", 34, 54, 29, 32, "💥 Elles tombent", ["galette"], 7, 15], ["fin", 67, 14, 30, 42, "À la fin : sur la table", ["galette"], 7, 25]], tray: ["galette"] },
-  zoo: { fixed: [], zones: [["enc", 6, 40, 88, 56, "Dans le grand enclos", ["tigre", "panda", "croco"], 17, 18]], tray: ["tigre", "panda", "croco"] },
-  pirates: { fixed: [["coffre", 50, 58, 19]], zones: [["cof", 33, 8, 34, 30, "Dans le coffre", ["piece"], 6.5, 20], ["pla", 4, 62, 92, 36, "Les pirates sur la plage", ["pirate"], 30, 6]], tray: ["pirate", "piece"] },
-  blanche: { fixed: [["princesse", 9, 56, 36], ["prof", 9, 95, 27]], zones: [["bn", 19, 26, 78, 30, "Les bonbons roses de Blanche-Neige", ["bonbon_fraise"], 6, 18], ["pr", 19, 64, 78, 30, "Les bonbons verts de Prof", ["bonbon_menthe"], 6, 18]], tray: ["bonbon_fraise", "bonbon_menthe"] },
-  lievre: { fixed: [["lievre", 9, 54, 16], ["tortue", 9, 78, 14]], zones: [["li", 20, 32, 77, 23, "Temps du lièvre (1 chrono = 1 minute)", ["chrono"], 8.5, 15], ["to", 20, 58, 77, 23, "Temps de la tortue", ["chrono"], 8.5, 15]], tray: ["chrono"] },
-  bus: { fixed: [["bus", 24, 97, 34]], zones: [["dep", 3, 52, 42, 38, "Dans le bus au départ", ["passager", "passagere"], 6, 10], ["m1", 48, 26, 24, 33, "Arrêt 1 : montent", ["passager", "passagere"], 14, 6],
+  zoo: { fixed: [], zones: [["tout", 8, 6, 84, 26, "En tout (1 jeton = 1 animal)", ["jeton"], 8], ["ti", 4, 44, 29, 52, "Les tigres", ["tigre"], 17], ["pa", 35.5, 44, 29, 52, "Les pandas", ["panda"], 17], ["cr", 67, 44, 29, 52, "Les crocodiles", ["croco"], 17]], tray: ["tigre", "panda", "croco", "jeton"] },
+  pirates: { fixed: [["coffre", 50, 58, 19]], zones: [["cof", 33, 8, 34, 30, "Dans le coffre", ["piece"], 6.5], ["ch", 2, 20, 26, 34, "Chaque pirate reçoit", ["piece"], 6.5], ["pla", 4, 62, 92, 36, "Les pirates sur la plage", ["pirate"], 30]], tray: ["pirate", "piece"] },
+  blanche: { fixed: [["princesse", 9, 56, 36], ["prof", 9, 95, 27]], zones: [["bn", 19, 20, 55, 28, "Les bonbons roses de Blanche-Neige", ["bonbon_fraise"], 6], ["pr", 19, 62, 55, 28, "Les bonbons verts de Prof", ["bonbon_menthe"], 6], ["ec", 77, 30, 21, 52, "L'écart", ["bonbon_fraise", "bonbon_menthe"], 6]], tray: ["bonbon_fraise", "bonbon_menthe"] },
+  lievre: { fixed: [["lievre", 9, 54, 16], ["tortue", 9, 78, 14]], zones: [["fo", 62, 2, 35, 22, "La tortue met … fois plus", ["fois"], 8], ["li", 20, 32, 77, 23, "Temps du lièvre (1 chrono = 1 minute)", ["chrono"], 8.5], ["to", 20, 58, 77, 23, "Temps de la tortue", ["chrono"], 8.5]], tray: ["chrono", "fois"] },
+  bus: { fixed: [["bus", 24, 97, 34]], zones: [["ar", 3, 4, 42, 32, "À l'arrivée", ["passager", "passagere"], 6], ["dep", 3, 52, 42, 38, "Dans le bus au départ", ["passager", "passagere"], 6], ["m1", 48, 26, 24, 33, "Arrêt 1 : montent", ["passager", "passagere"], 14, 6],
     ["d1", 48, 64, 24, 33, "Arrêt 1 : descendent", ["passager", "passagere"], 14, 6], ["m2", 74, 26, 24, 33, "Arrêt 2 : montent", ["passager", "passagere"], 14, 6], ["d2", 74, 64, 24, 33, "Arrêt 2 : descendent", ["passager", "passagere"], 14, 6]], tray: ["passager", "passagere"] }
 };
 let INV = null;
@@ -515,10 +523,13 @@ function zoneAt(x, y, type) {
 function addItem(id, type, x, y) {
   const Z = INV.zones[id], [, zx, zy, zw, zh, , , sz] = Z.def;
   if (INV.s.id === "chaperon" && !chapCanAdd(id)) return null;
+  if (SOLVE[INV.s.id] && !solveCanAdd(id)) return null;
   const base = baseH(id, type), el = mkEl(type, 0, 0, base * (Z.k || 1), { cube: INV.cube, z: 6 }); el._base = base;
   const hx = el._w / 2 + .5, hy = el._h + .5;
   place(el, Math.max(zx + hx, Math.min(zx + zw - hx, x)), Math.max(zy + hy, Math.min(zy + zh - .5, y)));
-  el._zone = id; Z.items.push(el); INV.items.push(el); arrange(id); pop(el);
+  el._zone = id; Z.items.push(el); INV.items.push(el);
+  if (INV.s.id === "blanche" && id === "ec") Z.items.filter(e => !e._auto && e._type !== type).forEach(e => retype(e, type));
+  arrange(id); pop(el);
   el.addEventListener("pointerdown", ev => { if (INV.playing) return; drag(ev, type, INV.cube, (cx, cy) => {
     const [x2, y2, inside] = sceneXY(cx, cy);
     const zid = inside ? zoneAt(x2, y2 + el._h / 2, type) : null;
@@ -575,9 +586,82 @@ function autoPos(id, type, n) {
 }
 function addAuto(id) {
   const Z = INV.zones[id], [, zx, zy, zw, zh, , acc, sz] = Z.def, n = Z.items.length;
-  const type = acc.length > 1 ? acc[n % acc.length] : acc[0];
-  if (INV.s.id === "zoo") { const t = ["tigre", "panda", "croco"][n % 3], e = addItem(id, t, zx + zw / 2, zy + zh / 2); arrange(id, true); return e; }
+  let type = acc.length > 1 ? acc[n % acc.length] : acc[0];
+  if (id === "ec") { const u = Z.items.find(e => !e._auto); type = u ? u._type : "bonbon_fraise"; } // l'écart garde la couleur de celui qui en a le plus
   addItem(id, type, ...autoPos(id, type, n));
+}
+// ---------- Zoo, pirates, Blanche-Neige, lièvre, bus : quand assez de cadres sont remplis, celui qui manque se calcule et se bloque
+let UNK = null;
+const nU = id => INV.zones[id] ? INV.zones[id].items.filter(e => !e._auto).length : 0;
+function uCounts() { const c = {}; for (const id in INV.zones) c[id] = nU(id); return c; }
+function dropEl(e) { const Z = INV.zones[e._zone]; Z.items = Z.items.filter(x => x !== e); INV.items = INV.items.filter(x => x !== e); e.remove(); }
+function retype(e, t) { e._type = t; if (e.classList.contains("cube")) e.style.background = CUBE[t]; else e.src = SRC(t); setSize(e, e._h); }
+const busSim = (c, d) => { let n = d, ok = true; for (const [m, dd] of [[c.m1, c.d1], [c.m2, c.d2]]) { n += m; if (dd > n) ok = false; n -= Math.min(dd, n); } return [n, ok]; };
+const SOLVE = {
+  zoo(c) {
+    const P = ["ti", "pa", "cr"], U = P.filter(p => c[p]), sum = U.reduce((a, p) => a + c[p], 0);
+    if (c.tout) {
+      if (U.length < 1 || U.length > 2) return { auto: {} };
+      const u = P.find(p => !c[p]), v = c.tout - sum;
+      return v < 0 ? { auto: { [u]: 0 }, unk: u, bad: "Il y a plus d'animaux dans les parties que dans le tout !" } : { auto: { [u]: v }, unk: u };
+    }
+    return U.length >= 2 ? { auto: { tout: sum }, unk: "tout" } : { auto: {} };
+  },
+  pirates(c) {
+    if (c.cof && c.pla && !c.ch) return { auto: { ch: Math.floor(c.cof / c.pla) }, unk: "ch" };
+    if (c.cof && c.ch && !c.pla) { const v = Math.floor(c.cof / c.ch); return { auto: { pla: v }, unk: "pla", bad: v ? null : "Il n'y a pas assez de pièces pour un seul pirate !" }; }
+    if (c.pla && c.ch && !c.cof) return { auto: { cof: c.pla * c.ch }, unk: "cof" };
+    return { auto: {} };
+  },
+  blanche(c) {
+    const ue = INV.zones.ec.items.find(e => !e._auto), more = ue ? (ue._type === "bonbon_fraise" ? "bn" : "pr") : null;
+    if (c.bn && c.pr && !c.ec) return { auto: { ec: Math.abs(c.bn - c.pr) }, types: { ec: c.bn >= c.pr ? "bonbon_fraise" : "bonbon_menthe" }, unk: "ec" };
+    if (c.bn && c.ec && !c.pr) { const v = more === "bn" ? c.bn - c.ec : c.bn + c.ec; return { auto: { pr: Math.max(0, v) }, unk: "pr", bad: v < 0 ? "Impossible : Prof aurait moins de zéro bonbon !" : null }; }
+    if (c.pr && c.ec && !c.bn) { const v = more === "pr" ? c.pr - c.ec : c.pr + c.ec; return { auto: { bn: Math.max(0, v) }, unk: "bn", bad: v < 0 ? "Impossible : Blanche-Neige aurait moins de zéro bonbon !" : null }; }
+    return { auto: {} };
+  },
+  lievre(c) {
+    if (c.li && c.to && !c.fo) { const ok = c.to >= c.li && c.to % c.li === 0; return { auto: { fo: ok ? c.to / c.li : 0 }, unk: "fo", noInt: !ok }; }
+    if (c.li && c.fo && !c.to) return { auto: { to: c.fo * c.li }, unk: "to" };
+    if (c.to && c.fo && !c.li) return c.to % c.fo ? { auto: { li: 0 }, unk: "li", bad: `${c.to} minutes ne se partagent pas en ${c.fo} parts égales de minutes entières.` } : { auto: { li: c.to / c.fo }, unk: "li" };
+    return { auto: {} };
+  },
+  bus(c) {
+    const st = ["m1", "d1", "m2", "d2"].some(k => c[k]);
+    if (!c.ar) return c.dep && st ? { auto: { ar: busSim(c, c.dep)[0] }, unk: "ar" } : { auto: {} };
+    if (!c.dep) {
+      if (!st) return { auto: {} };
+      const d = c.ar - c.m1 - c.m2 + c.d1 + c.d2, [n, ok] = d >= 0 ? busSim(c, d) : [0, false];
+      return d < 0 || !ok || n !== c.ar ? { auto: { dep: 0 }, unk: "dep", bad: "Avec ces nombres, le départ est impossible." } : { auto: { dep: d }, unk: "dep" };
+    }
+    const diff = c.ar - (c.dep + c.m1 + c.m2 - c.d1 - c.d2); if (!diff) return { auto: {} };
+    const u = (diff > 0 ? ["m2", "m1"] : ["d2", "d1"]).find(k => !c[k]); // le dernier arrêt libre : on peut encore remplir le premier
+    if (!u) return { auto: {}, bad: diff > 0 ? "Pour arriver à ce nombre, il faut des passagers qui montent : laisse un cadre « montent » vide." : "Pour arriver à ce nombre, il faut des passagers qui descendent : laisse un cadre « descendent » vide." };
+    const ok = busSim(Object.assign({}, c, { [u]: Math.abs(diff) }), c.dep)[1];
+    return { auto: { [u]: Math.abs(diff) }, unk: u, bad: ok ? null : "Avec ces nombres, des passagers devraient descendre alors qu'il n'y en a pas assez dans le bus." };
+  }
+};
+function solveCanAdd(id) {
+  const r = SOLVE[INV.s.id](uCounts());
+  if (id in r.auto) { snd("non"); toast("Ce nombre se calcule tout seul : enlève d'abord des éléments dans un autre cadre."); return false; }
+  return true;
+}
+function solveSync() {
+  if (!INV || !SOLVE[INV.s.id] || INV.playing) return;
+  const r = SOLVE[INV.s.id](uCounts());
+  for (const id in INV.zones) {
+    const Z = INV.zones[id], want = id in r.auto ? r.auto[id] : 0, type = (r.types && r.types[id]) || Z.def[6][0];
+    Z.items.filter(e => e._auto && e._type !== type).forEach(dropEl);
+    const au = Z.items.filter(e => e._auto);
+    while (au.length > want) dropEl(au.pop());
+    while (au.length < want) { const bh = baseH(id, type), e = mkEl(type, ...autoPos(id, type, Z.items.length), bh * (Z.k || 1), { cube: INV.cube, fix: true, z: 6 }); e._base = bh; e._zone = id; e._auto = true; Z.items.push(e); INV.items.push(e); au.push(e); pop(e); }
+    arrange(id);
+    Z.el.classList.toggle("auto", id in r.auto);
+    let lab = Z.def[5] + (id in r.auto ? (r.bad && !r.auto[id] ? " : impossible !" : " (calculé)") : "");
+    if (id === "ec") { const f = Z.items[0]; lab = !Z.items.length ? (id in r.auto ? "L'écart : 0, ils en ont autant" : "L'écart") : f._type === "bonbon_fraise" ? "L'écart : Blanche-Neige en a de plus" : "L'écart : Prof en a de plus"; if (id in r.auto) lab += " (calculé)"; }
+    if (id === "fo" && r.noInt) lab = "Pas un nombre entier de fois (calculé)";
+    $(".lab", Z.el).textContent = lab;
+  }
 }
 // Chaperon : début, transformation (loup / chute) et fin. Quand deux sont remplis, le troisième se calcule et se bloque.
 let firstN = 0;
@@ -649,7 +733,7 @@ function dropNew(type, cx, cy) {
   }
   addItem(id, type, x, yb);
 }
-function count() { syncChaperon(); for (const id in INV.zones) $(".cnt", INV.zones[id].el).textContent = INV.zones[id].items.length; }
+function count() { syncChaperon(); solveSync(); for (const id in INV.zones) $(".cnt", INV.zones[id].el).textContent = INV.zones[id].items.length; }
 const N = id => INV.zones[id].items.length;
 
 // ------------------------------------------------------------------ INVENTER : récit et animation
@@ -695,6 +779,7 @@ async function tell(onlyAbs) {
   const err = m => { INV.playing = false; dialog(`<h3>Il manque quelque chose</h3><p>${m}</p>`, [["D'accord", ""]]); };
   try {
     const fn = { chaperon: tChaperon, zoo: tZoo, pirates: tPirates, blanche: tBlanche, lievre: tLievre, bus: tBus }[s.id];
+    UNK = SOLVE[s.id] ? SOLVE[s.id](uCounts()).unk || null : null;
     const pre = fn.check && fn.check(); if (pre) return err(pre);
     setBar([["⏹ Arrêter", () => { RUN++; restore(); openBarInv(); }, "warn"], "|", ["📖 Texte", showText, "alt"]]);
     zonesHide(true);
@@ -771,34 +856,48 @@ tChaperon.check = () => { const c = chapCounts(), n = [c.deb > 0, c.loup + c.tom
   const bad = chapImpossible(c); if (bad) return bad;
   return n < 2 ? "Remplis deux cadres sur trois : le début, la transformation (le loup ou les galettes qui tombent) ou la fin. Le troisième se calcule tout seul." : (!N("deb") && !N("loup") ? "Il faut au moins une galette au début ou une galette du loup." : null); };
 // pendant l'histoire, la table ne doit pas se recalculer
-// ---------------- Zoo : parties et tout
+// ---------------- Zoo : parties et tout (on peut chercher le tout ou une partie)
 async function tZoo(step) {
-  const all = items("enc"), by = t => all.filter(e => e._type === t), parts = ["tigre", "panda", "croco"].filter(t => by(t).length);
-  const NM = { tigre: ["tigre", "tigres"], panda: ["panda", "pandas"], croco: ["crocodile", "crocodiles"] };
-  all.forEach(e => e.style.opacity = 0);
-  await step("Au zoo, voici le grand enclos. Les animaux arrivent…", async () => { for (const e of all) { e.style.opacity = 1; pop(e); await wait(260); } });
-  await step(`Comptons-les : ${all.map((_, i) => i + 1).join(", ")}.`, async () => { for (let i = 0; i < all.length; i++) { badge(all[i]._x, all[i]._y - all[i]._h - 1, i + 1); await wait(330); } }, 1200);
+  const PT = [["ti", "tigre", "tigres", "#F9C80E"], ["pa", "panda", "pandas", "#2E9E44"], ["cr", "crocodile", "crocodiles", "#7B3FA0"]];
+  const parts = PT.filter(p => N(p[0])), TT = items("tout"), tot = parts.reduce((a, p) => a + N(p[0]), 0), unk = UNK;
+  const zc = id => { const [, x, y, w] = INV.zones[id].def; return [x + w / 2, y + 7]; };
+  const nm = p => plur(N(p[0]), p[1], p[2]), lb = p => `${N(p[0])} ${p[N(p[0]) > 1 ? 2 : 1]}`;
+  const pace = (n, t) => Math.max(30, Math.min(260, t / Math.max(1, n)));
+  TT.forEach(e => e.style.opacity = 0);
+  if (unk && unk !== "tout") {
+    const pu = PT.find(p => p[0] === unk), known = parts.filter(p => p[0] !== unk), kn = known.reduce((a, p) => a + N(p[0]), 0), U = items(unk);
+    U.forEach(e => e.style.opacity = 0);
+    await step(`Au zoo, il y a ${K(plur(tot, "animal", "animaux"))} ${K("en tout")}.`, async () => { for (const e of TT) { e.style.opacity = 1; pop(e); await wait(pace(TT.length, 2000)); } }, 1200);
+    await step(`On connaît ${known.map(p => `les ${K(nm(p))}`).join(" et ")}${known.length > 1 ? ` : ${K(kn)} animaux` : ""}.`, async () => { known.forEach(p => { items(p[0]).forEach(e => pulse(e)); badge(...zc(p[0]), lb(p), p[3]); }); }, 1600);
+    await step(`Combien de ${pu[2]} ? Dans le ${K("tout")}, on enlève les ${kn} animaux qu'on connaît : il en reste ${K(N(unk))}.`, async () => {
+      for (let i = 0; i < Math.min(kn, TT.length); i++) { TT[i].style.opacity = .25; await wait(pace(kn, 1600)); }
+      TT.slice(kn).forEach(e => { e.classList.add("ok"); pulse(e); });
+    }, 1600);
+    await step(`Il y a ${K(nm(pu))}.`, async () => { TT.forEach(e => e.classList.remove("ok")); for (const e of U) { e.style.opacity = 1; pop(e); await wait(pace(U.length, 1500)); } badge(...zc(unk), lb(pu), pu[3]); }, 1600);
+  } else {
+    const all = parts.flatMap(p => items(p[0]));
+    all.forEach(e => e.style.opacity = 0);
+    await step("Au zoo, voici les enclos. Les animaux arrivent…", async () => { for (const e of all) { e.style.opacity = 1; pop(e); await wait(pace(all.length, 3000)); } });
+    await step(`Comptons-les : ${all.map((_, i) => i + 1).join(", ")}.`, async () => { for (let i = 0; i < all.length; i++) { badge(all[i]._x, all[i]._y - all[i]._h - 1, i + 1); await wait(Math.max(60, 330 - all.length * 5)); } }, 1200);
+    $$(".badge", scene).forEach(b => b.remove());
+    await step(parts.map(p => `Les ${K(nm(p))} forment une ${K("partie")}.`).join(" "), async () => { parts.forEach(p => badge(...zc(p[0]), lb(p), p[3])); }, 2000);
+    await step(parts.length > 1 ? `Ensemble, les parties forment le ${K("tout")} : il y a ${K(plur(tot, "animal", "animaux"))} ${K("en tout")}.` : `Il n'y a qu'une sorte d'animal : une seule partie, qui est aussi le tout (${tot}).`,
+      async () => { for (const e of TT) { e.style.opacity = 1; pop(e); await wait(pace(TT.length, 1500)); } badge(50, 38, `EN TOUT : ${tot}`, "#1E63C4"); }, 1600);
+  }
   $$(".badge", scene).forEach(b => b.remove());
-  const cols = { tigre: "#F9C80E", panda: "#2E9E44", croco: "#7B3FA0" }, k = parts.length;
-  await step(parts.map(t => `Les ${K(plur(by(t).length, NM[t][0], NM[t][1]))} forment une ${K("partie")}.`).join(" "), async () => {
-    const moves = [];
-    parts.forEach((t, j) => { const L = by(t), r = fitIn(L, 6 + 88 * j / k, 42, 88 / k, 42);
-      L.forEach((e, i) => { setSize(e, (e._base || e._h) * r.k); moves.push(moveTo(e, ...r.pos[i], 1100)); }); });
-    await Promise.all(moves);
-    parts.forEach((t, j) => badge(6 + 88 * (j + .5) / k, 36, `${by(t).length} ${NM[t][by(t).length > 1 ? 1 : 0]}`, cols[t]));
-  }, 2000);
-  await step(k > 1 ? `Ensemble, les parties forment le ${K("tout")} : il y a ${K(plur(all.length, "animal", "animaux"))} ${K("en tout")}.` : `Il n'y a qu'une sorte d'animal : une seule partie, qui est aussi le tout (${all.length}).`,
-    async () => { badge(50, 22, `EN TOUT : ${all.length}`, "#1E63C4"); }, 1600);
-  $$(".badge", scene).forEach(b => b.remove());
-  barsPanel("Avec les barres", [{ segs: [{ n: all.length, col: "#1E63C4", txt: `EN TOUT : ${all.length}`, top: 1 }], mt: 1 }, { segs: parts.map(t => ({ n: by(t).length, col: cols[t], txt: `${NM[t][1].toUpperCase()} : ${by(t).length}` })) }]);
+  barsPanel("Avec les barres", [{ segs: [{ n: tot, col: "#1E63C4", txt: `EN TOUT : ${tot}`, top: 1 }], mt: 1 }, { segs: parts.map(p => ({ n: N(p[0]), col: p[3], txt: `${p[2].toUpperCase()} : ${N(p[0])}` })) }]);
   await step(`Avec les barres : le ${K("tout")} en haut, les ${K("parties")} en dessous.`, null, 400);
 }
-tZoo.check = () => !N("enc") ? "Mets des animaux dans l'enclos." : null;
-// ---------------- Pirates : partage
+tZoo.check = () => { const r = SOLVE.zoo(uCounts()); if (r.bad) return r.bad;
+  if (!N("ti") && !N("pa") && !N("cr")) return "Mets des animaux dans au moins un enclos (ou le tout et une sorte d'animaux).";
+  return null; };
+// ---------------- Pirates : partage (on peut chercher chaque part, le nombre de pirates ou le tout)
 async function tPirates(step) {
-  const pir = items("pla").slice().sort((a, b) => a._x - b._x), coins = items("cof"), p = pir.length, c = coins.length, q = Math.floor(c / p), r = c % p;
-  await step(`${p > 1 ? `Les ${K(plur(p, "pirate"))} trouvent` : `Un pirate trouve`} un coffre. Dedans, il y a ${K(plur(c, "pièce") + " d'or")} ${K("en tout")}.`, async () => { coins.forEach((e, i) => setTimeout(() => pulse(e), i * 80)); }, 1400);
-  if (c < p) {
+  const unk = UNK, pir = items("pla").slice().sort((a, b) => a._x - b._x), coins = items("cof"), p = pir.length, c = coins.length;
+  const q = unk === "ch" || !N("ch") ? Math.floor(c / p) : N("ch"), r = c - q * p;
+  items("ch").forEach(e => e.style.opacity = 0);
+  if (c < p && unk !== "pla") {
+    await step(`${p > 1 ? `Les ${K(plur(p, "pirate"))} trouvent` : `Un pirate trouve`} un coffre. Dedans, il y a ${K(plur(c, "pièce") + " d'or")} ${K("en tout")}.`, async () => { coins.forEach((e, i) => setTimeout(() => pulse(e), i * 80)); }, 1400);
     snd("attention_pirates");
     await step(`Attention ! Il y a ${K(plur(p, "pirate"))} et seulement ${K(plur(c, "pièce"))} : il n'y en a ${K("pas assez")} pour en donner une à chaque pirate. Ils ne vont pas être contents !`, async () => { coins.forEach(e => pulse(e)); }, 2600);
     const par = tmp("perroquet", 88, 40, 20, { cube: false }); pop(par);
@@ -812,99 +911,169 @@ async function tPirates(step) {
   const ps = p > 1 ? (pir[p - 1]._x - pir[0]._x) / (p - 1) : 30;
   let ch = coins[0]._h, cw = coins[0]._w, pc = 3;
   for (let t = 0; t < 50; t++) { pc = Math.max(1, Math.min(5, Math.floor(ps * .75 / (cw * .9)))); if (Math.ceil(Math.max(q, 1) / pc) * ch * .75 <= 34 || ch < 1) break; ch *= .9; cw *= .9; }
+  const home = coins.map(e => [e._x, e._y]);
   if (Math.abs(ch - coins[0]._h) > .01) { coins.forEach(e => setSize(e, ch)); cw = coins[0]._w; }
   const pile = (j, k) => [pir[j]._x + ((k % pc) - (Math.min(pc, q) - 1) / 2) * cw * .9, pir[j]._y - pir[j]._h - 1 - Math.floor(k / pc) * ch * .75];
   const pileTop = j => pir[j]._y - pir[j]._h - 1 - Math.ceil(Math.max(1, got[j]) / pc) * ch * .75 - ch;
-  await step(`Ils partagent : une pièce pour chaque pirate, chacun son tour, pour que ${K("chaque")} pirate ait la même chose.`, async () => {
-    for (let i = 0; i < q * p; i++) { const j = i % p, e = coins[i]; e.style.zIndex = 9; const [x, y] = pile(j, got[j]++); await moveTo(e, x, y, Math.max(60, Math.min(520, 9000 / Math.max(1, q * p)))); }
-  }, 1200);
-  if (r) {
+  const dur = Math.max(60, Math.min(520, 9000 / Math.max(1, q * p)));
+  const keepRest = async () => {
     snd("attention_pirates");
-    await step(`Attention ! Il reste ${K(plur(r, "pièce"))}. Si on les donne, les pirates ne vont pas être contents : ils n'auront pas tous le même nombre de pièces !`, async () => { coins.slice(q * p).forEach(e => pulse(e)); }, 2600);
+    await step(unk === "pla" ? `Attention ! Il reste ${K(plur(r, "pièce"))} : ce n'est ${K("pas assez")} pour un pirate de plus. Si on les donne, les pirates ne seront pas contents !` : `Attention ! Il reste ${K(plur(r, "pièce"))}. Si on les donne, les pirates ne vont pas être contents : ils n'auront pas tous le même nombre de pièces !`, async () => { coins.slice(q * p).forEach(e => pulse(e)); }, 2600);
     const par = tmp("perroquet", 88, 40, 20, { cube: false }); pop(par);
     await step(`Le ${K("perroquet")} garde ${r > 1 ? "les " + r + " pièces qui restent" : "la pièce qui reste"}.`, async () => { await Promise.all(coins.slice(q * p).map((e, i) => moveTo(e, 82 + (i % 6) * 2.2, 44 + Math.floor(i / 6) * 3.5, 900))); }, 1400);
+  };
+  if (unk === "pla") { // combien de pirates ?
+    pir.forEach(e => e.style.opacity = 0);
+    await step(`Les pirates trouvent un coffre avec ${K(plur(c, "pièce") + " d'or")} ${K("en tout")}. ${K("Chaque")} pirate doit avoir ${K(plur(q, "pièce"))}. Combien de pirates pourront avoir leur part ?`, async () => { coins.forEach((e, i) => setTimeout(() => pulse(e), i * 60)); }, 1800);
+    await step(`On fait des parts de ${q} : pour chaque part, un pirate arrive.`, async () => {
+      for (let j = 0; j < p; j++) { pir[j].style.opacity = 1; pop(pir[j]); badge(pir[j]._x, pir[j]._y - pir[j]._h * .2, j + 1, "#1E63C4"); await wait(250);
+        for (let k = 0; k < q; k++) { const e = coins[j * q + k]; e.style.zIndex = 9; await moveTo(e, ...pile(j, got[j]++), dur); } }
+    }, 1200);
+    if (r) await keepRest();
+    await step(`${K(plur(p, "pirate"))} ${p > 1 ? "pourront" : "pourra"} avoir ${K(plur(q, "pièce"))}.`, null, 1600);
+  } else if (unk === "cof") { // combien de pièces en tout ?
+    coins.forEach((e, i) => { place(e, ...pile(Math.floor(i / q), i % q)); e.style.opacity = 0; }); pir.forEach((_, j) => got[j] = q);
+    await step(`Il y a ${K(plur(p, "pirate"))}. ${K("Chaque")} pirate a ${K(plur(q, "pièce"))}.`, async () => { for (let j = 0; j < p; j++) { coins.slice(j * q, (j + 1) * q).forEach(e => { e.style.opacity = 1; pop(e); }); badge(pir[j]._x, pileTop(j), q); await wait(Math.max(120, 1800 / p)); } }, 1600);
+    $$(".badge", scene).forEach(b => b.remove());
+    await step(`Combien de pièces ${K("en tout")} ? On remet toutes les pièces dans le coffre.`, async () => { for (let i = 0; i < c; i++) { coins[i].style.zIndex = 9; moveTo(coins[i], ...home[i], 700); await wait(Math.max(30, 3000 / c)); } await wait(700); }, 1000);
+    await step(`Il y a ${K(plur(c, "pièce"))} ${K("en tout")} : ${p} fois ${q}.`, async () => { coins.forEach(e => pulse(e)); }, 1600);
+  } else { // chaque pirate reçoit combien ?
+    await step(`${p > 1 ? `Les ${K(plur(p, "pirate"))} trouvent` : `Un pirate trouve`} un coffre. Dedans, il y a ${K(plur(c, "pièce") + " d'or")} ${K("en tout")}.`, async () => { coins.forEach((e, i) => setTimeout(() => pulse(e), i * 80)); }, 1400);
+    await step(`Ils partagent : une pièce pour chaque pirate, chacun son tour, pour que ${K("chaque")} pirate ait la même chose.`, async () => {
+      for (let i = 0; i < q * p; i++) { const j = i % p, e = coins[i]; e.style.zIndex = 9; await moveTo(e, ...pile(j, got[j]++), dur); }
+    }, 1200);
+    if (r) await keepRest();
+    await step(`${K("Chaque")} pirate a ${K(plur(q, "pièce"))}.`, async () => { pir.forEach((pp, j) => badge(pp._x, pileTop(j), q)); }, 1600);
   }
-  await step(q ? `${K("Chaque")} pirate a ${K(plur(q, "pièce"))}.` : `Il n'y a pas assez de pièces pour en donner une à chaque pirate !`, async () => { pir.forEach((pp, j) => badge(pp._x, pileTop(j), q)); }, 1600);
   $$(".badge", scene).forEach(b => b.remove());
   const segs = []; for (let j = 0; j < p; j++) segs.push({ n: q, col: j % 2 ? "#2E9E44" : "#1E63C4", txt: j === 0 ? `CHAQUE : ${q}` : `${q}` });
   if (r) segs.push({ n: r, col: "#7B3FA0", txt: `RESTE : ${r}` });
   barsPanel("Avec les barres", [{ segs: [{ n: c, col: "#F57C00", txt: `EN TOUT : ${c}`, top: 1 }], mt: 1 }, { segs: segs.filter(s => s.n) }]);
   await step(`Avec les barres : ${K("en tout")} ${c} en haut ; en dessous, ${p} parts égales de ${q}${r ? `, et le ${K("reste")} (${r})` : ""}.`, null, 400);
 }
-tPirates.check = () => !N("pla") ? "Mets au moins un pirate sur la plage." : !N("cof") ? "Mets des pièces d'or dans le coffre." : null;
-// ---------------- Blanche-Neige : comparaison
+tPirates.check = () => { const r = SOLVE.pirates(uCounts()); if (r.bad) return r.bad;
+  return !N("pla") || !N("cof") ? "Remplis deux cadres sur trois : le coffre, les pirates, ou ce que reçoit chaque pirate. Le troisième se calcule tout seul." : null; };
+// ---------------- Blanche-Neige : comparaison (on peut chercher l'écart ou la quantité de l'un des deux)
 function vline(x, y1, y2, col, w) { // trait vertical (ligne de départ, correspondance un pour un)
   const l = document.createElement("div"); l.className = "el tmp vl";
   Object.assign(l.style, { left: x + "%", top: y1 + "%", height: Math.max(0, y2 - y1) + "%", width: w + "px", background: col, borderRadius: "3px", transform: "translateX(-50%)", transformOrigin: "top", zIndex: 5, pointerEvents: "none" });
   scene.append(l); return l;
 }
 async function tBlanche(step) {
-  const A = items("bn"), B = items("pr"), a = A.length, b = B.length, e = Math.abs(a - b);
-  await step(`Blanche-Neige a ${K(plur(a, "bonbon"))}. Prof en a ${K(b)}.`, async () => { A.forEach(x => pulse(x)); await wait(500); B.forEach(x => pulse(x)); }, 1400);
+  const unk = UNK, A = items("bn"), B = items("pr"), a = A.length, b = B.length, e = Math.abs(a - b), mn = Math.min(a, b);
+  items("ec").forEach(x => x.style.opacity = 0);
+  const R = unk === "bn" ? A : unk === "pr" ? B : null, Rn = unk === "bn" ? "Blanche-Neige" : "Prof"; if (R) R.forEach(x => x.style.opacity = 0);
+  const dp = (x, y) => x > y ? " de plus" : " de moins";
+  const t1 = unk === "pr" ? `Blanche-Neige a ${K(plur(a, "bonbon"))}. Prof en a ${K(e + dp(b, a))}. Combien de bonbons a Prof ?`
+    : unk === "bn" ? `Prof a ${K(plur(b, "bonbon"))}. Blanche-Neige en a ${K(e + dp(a, b))}. Combien de bonbons a Blanche-Neige ?`
+    : `Blanche-Neige a ${K(plur(a, "bonbon"))}. Prof en a ${K(b)}.`;
+  await step(t1, async () => { (unk === "bn" ? B : A).forEach(x => pulse(x)); if (!R) { await wait(500); B.forEach(x => pulse(x)); } }, 1600);
   const sp = Math.min(4.2, 74 / Math.max(a, b, 1)), maxW = sp * .92;
   [...A, ...B].forEach(x => { if (x._w > maxW) setSize(x, x._h * maxW / x._w); }); // beaucoup de bonbons : ils rapetissent pour rester séparés
-  await step("Pour comparer, on les aligne bien, chacun sur sa ligne, en partant du même côté.", async () => {
+  await step(R ? "On aligne les bonbons qu'on connaît, en partant de la ligne noire." : "Pour comparer, on les aligne bien, chacun sur sa ligne, en partant du même côté.", async () => {
     await Promise.all([...A.map((x, i) => moveTo(x, 22 + sp / 2 + i * sp, 46, 1000)), ...B.map((x, i) => moveTo(x, 22 + sp / 2 + i * sp, 76, 1000)),
       moveTo(INV.fixed.princesse, 9, 50, 1000), moveTo(INV.fixed.prof, 9, 80, 1000)]);
     vline(21.5, 31, 79, "#1d2433", 6);
   }, 1400);
-  const mn = Math.min(a, b);
-  if (mn) await step(`On relie chaque bonbon de Blanche-Neige à un bonbon de Prof : ${K("un pour un")}.`, async () => {
-    for (let i = 0; i < mn; i++) { const l = vline(A[i]._x, A[i]._y + .6, B[i]._y - B[i]._h - .6, "#9e9e9e", 3); try { l.animate([{ transform: "translateX(-50%) scaleY(0)" }, { transform: "translateX(-50%) scaleY(1)" }], { duration: 260 }); } catch (er) {} await wait(Math.max(120, 420 - mn * 15)); }
+  if (mn) await step(R ? `On donne d'abord à ${Rn} ${K("autant")} de bonbons : ${K("un pour un")}.` : `On relie chaque bonbon de Blanche-Neige à un bonbon de Prof : ${K("un pour un")}.`, async () => {
+    for (let i = 0; i < mn; i++) { if (R) { R[i].style.opacity = 1; pop(R[i]); } const l = vline(A[i]._x, A[i]._y + .6, B[i]._y - B[i]._h - .6, "#9e9e9e", 3); try { l.animate([{ transform: "translateX(-50%) scaleY(0)" }, { transform: "translateX(-50%) scaleY(1)" }], { duration: 260 }); } catch (er) {} await wait(Math.max(60, 420 - mn * 15)); }
   }, 1200);
   const big = a > b ? A : B, nb = a > b ? "Blanche-Neige" : "Prof", ns = a > b ? "Prof" : "Blanche-Neige";
-  await step(e ? `${nb} en a ${K(e + " de plus")}. ${ns} en a ${K(e + " de moins")}.` : `Ils en ont ${K("autant")} : il n'y a pas d'écart.`, async () => { big.slice(Math.min(a, b)).forEach(x => { x.classList.add("ok"); pulse(x); }); if (e) badge(22 + (Math.min(a, b) + e / 2) * sp, a > b ? 38 : 68, `${e} sans partenaire : ${e} de plus`, "#E53935"); }, 1800);
-  $$(".badge", scene).forEach(x => x.remove()); big.forEach(x => x.classList.remove("ok"));
+  if (R && R === big && e) await step(`Puis ${K(e + " de plus")} pour ${Rn}.`, async () => { for (const x of R.slice(mn)) { x.style.opacity = 1; pop(x); x.classList.add("ok"); await wait(Math.max(60, 1200 / e)); } }, 1600);
+  else if (R && e) await step(`${Rn} en a ${K(e + " de moins")} : ces ${e} bonbons-là de ${nb} n'ont ${K("pas de partenaire")}.`, async () => { big.slice(mn).forEach(x => { x.classList.add("ok"); pulse(x); }); }, 1800);
+  else await step(e ? `${nb} en a ${K(e + " de plus")}. ${ns} en a ${K(e + " de moins")}.` : `Ils en ont ${K("autant")} : il n'y a pas d'écart.`, async () => { big.slice(mn).forEach(x => { x.classList.add("ok"); pulse(x); }); if (e) badge(22 + (mn + e / 2) * sp, a > b ? 38 : 68, `${e} sans partenaire : ${e} de plus`, "#E53935"); }, 1800);
+  if (R) await step(`${Rn} a ${K(plur(R.length, "bonbon"))}.`, async () => { R.forEach(x => pulse(x)); }, 1600);
+  $$(".badge", scene).forEach(x => x.remove()); [...A, ...B].forEach(x => x.classList.remove("ok"));
   barsPanel("Avec les barres", [{ lab: "B.-Neige", segs: [{ n: a, col: "#E53935", txt: "" }, ...(b > a ? [{ n: b - a, col: "", dash: 1, txt: `${b - a} de moins`, top: 1 }] : [])], mt: 1 }, { lab: "Prof", segs: [{ n: b, col: "#26A69A", txt: "" }, ...(a > b ? [{ n: a - b, col: "", dash: 1, txt: `${a - b} de moins` }] : [])] }]);
   await step(`Avec les barres : on aligne à gauche et on regarde l'${K("écart")}${e ? ` : ${e}` : ""}.`, null, 400);
 }
-tBlanche.check = () => !N("bn") && !N("pr") ? "Mets des bonbons pour Blanche-Neige et pour Prof." : null;
-// ---------------- Lièvre et tortue : fois plus
+tBlanche.check = () => { const r = SOLVE.blanche(uCounts()); if (r.bad) return r.bad;
+  return !(N("bn") && N("pr")) ? "Remplis deux cadres sur trois : les bonbons de Blanche-Neige, ceux de Prof, ou l'écart (de plus / de moins). Le troisième se calcule tout seul." : null; };
+// ---------------- Lièvre et tortue : fois plus (on peut chercher le nombre de fois, le temps de la tortue ou celui du lièvre)
 async function tLievre(step) {
-  const t = N("li"), T = N("to"), H = INV.fixed.lievre, To = INV.fixed.tortue;
+  const unk = UNK, t = N("li"), T = N("to"), k = N("fo"), H = INV.fixed.lievre, To = INV.fixed.tortue, HC = items("li"), TC = items("to");
+  items("fo").forEach(x => x.style.opacity = 0);
+  const grpBadges = () => { for (let g = 0; g < T / t; g++) { const G = TC.slice(g * t, (g + 1) * t), x = G.reduce((s, e) => s + e._x, 0) / G.length, y = Math.min(...G.map(e => e._y - e._h)); badge(x, y - .5, `${g + 1} fois`, g % 2 ? "#7B3FA0" : "#1E63C4"); } };
   await step(`Le lièvre et la tortue font la course autour du pré.`, null, 900);
-  await step(`Le lièvre met ${K(plur(t, "minute"))}.`, async () => { await moveTo(H, 92, H._y, Math.min(6000, 450 * t), "linear"); }, 900);
-  await step(`La tortue met ${K(plur(T, "minute"))}.`, async () => { await moveTo(To, 92, To._y, Math.min(9000, 450 * T), "linear"); }, 900);
+  if (unk === "to") {
+    TC.forEach(x => x.style.opacity = 0);
+    await step(`Le lièvre met ${K(plur(t, "minute"))}.`, async () => { await moveTo(H, 92, H._y, Math.min(6000, 450 * t), "linear"); }, 900);
+    await step(`La tortue met ${K(k + " fois plus")} de temps que le lièvre. Combien de minutes ?`, null, 1600);
+    await step(`On reporte ${k} fois les ${t} minutes du lièvre.`, async () => { for (let g = 0; g < k; g++) { TC.slice(g * t, (g + 1) * t).forEach(x => { x.style.opacity = 1; pop(x); }); await wait(Math.max(250, 2400 / k)); } grpBadges(); }, 1400);
+    $$(".badge", scene).forEach(b => b.remove());
+    await step(`La tortue met ${K(plur(T, "minute"))} : ${k} fois ${t}.`, async () => { await moveTo(To, 92, To._y, Math.min(9000, 450 * T), "linear"); }, 900);
+  } else if (unk === "li") {
+    HC.forEach(x => x.style.opacity = 0);
+    await step(`La tortue met ${K(plur(T, "minute"))}.`, async () => { await moveTo(To, 92, To._y, Math.min(9000, 450 * T), "linear"); }, 900);
+    await step(`C'est ${K(k + " fois plus")} que le lièvre. Combien de minutes met le lièvre ?`, null, 1600);
+    await step(`On partage les ${T} minutes de la tortue en ${k} parts égales : ${K(t)} minutes dans chaque part.`, async () => { grpBadges(); }, 1800);
+    $$(".badge", scene).forEach(b => b.remove());
+    await step(`Le lièvre met ${K(plur(t, "minute"))}.`, async () => { HC.forEach(x => { x.style.opacity = 1; pop(x); }); await moveTo(H, 92, H._y, Math.min(6000, 450 * t), "linear"); }, 900);
+  } else {
+    await step(`Le lièvre met ${K(plur(t, "minute"))}.`, async () => { await moveTo(H, 92, H._y, Math.min(6000, 450 * t), "linear"); }, 900);
+    await step(`La tortue met ${K(plur(T, "minute"))}.`, async () => { await moveTo(To, 92, To._y, Math.min(9000, 450 * T), "linear"); }, 900);
+  }
   let txt;
   if (T === t) txt = `Ils mettent ${K("le même temps")} : ${t} minutes chacun.`;
   else { const [g, p, ng, np] = T > t ? [T, t, "la tortue", "le lièvre"] : [t, T, "le lièvre", "la tortue"];
     txt = (T < t ? "Surprise ! " : "") + (g % p === 0 ? `${ng[0].toUpperCase() + ng.slice(1)} met ${K(g / p + " fois plus")} de temps que ${np}. ${np[0].toUpperCase() + np.slice(1)} met ${K(g / p + " fois moins")} de temps.` :
       `${ng[0].toUpperCase() + ng.slice(1)} met ${K(g - p + " minutes de plus")}. Mais ${g} n'est pas ${K("un nombre exact de fois")} ${p} : on ne peut pas dire « fois plus » avec un nombre entier.`); }
-  const p = Math.min(t, T), g = Math.max(t, T), rows = [{ lab: "lièvre", segs: [{ n: t, col: "#F57C00" }], mt: 1 }];
+  const rows = [{ lab: "lièvre", segs: [{ n: t, col: "#F57C00" }], mt: 1 }];
   const tsegs = []; if (T > t && T % t === 0) for (let i = 0; i < T / t; i++) tsegs.push({ n: t, col: i % 2 ? "#9CCC65" : "#2E9E44", txt: String(i + 1) }); else tsegs.push({ n: T, col: "#2E9E44" });
   rows.push({ lab: "tortue", segs: tsegs });
   barsPanel("Avec les barres", rows);
   await step(txt, null, 400);
 }
-tLievre.check = () => !N("li") || !N("to") ? "Mets au moins un chronomètre pour le lièvre et un pour la tortue." : null;
-// ---------------- Autobus : gains et pertes
+tLievre.check = () => { const r = SOLVE.lievre(uCounts()); if (r.bad) return r.bad;
+  return !N("li") || !N("to") ? "Remplis deux cadres sur trois : le temps du lièvre, celui de la tortue, ou le nombre de fois. Le troisième se calcule tout seul." : null; };
+// ---------------- Autobus : gains et pertes (on peut chercher l'arrivée, le départ ou un arrêt)
 async function tBus(step) {
   $("#story").classList.add("top"); // le texte en haut : les cubes des arrêts restent visibles
-  const d = N("dep"); let n = d; const M1 = items("m1"), D1 = items("d1"), M2 = items("m2"), D2 = items("d2");
-  const bus = INV.fixed.bus, heads = items("dep");
-  [...D1, ...D2].forEach(e => e.style.opacity = 0);
-  const showN = () => { heads.forEach((h, i) => h.style.opacity = i < n ? 1 : 0); $$(".badge.nb", scene).forEach(b => b.remove()); const b = badge(bus._x, bus._y - bus._h - 1, `${n} dans le bus`, "#1E63C4"); b.classList.add("nb"); };
-  await step(`Le bus part avec ${K(plur(d, "passager"))}.`, async () => showN(), 1200);
-  let G = 0, Pp = 0, warn = false;
-  const stop = async (k, Mo, De) => {
-    const m = Mo.length, dd = Math.min(De.length, n + m); if (De.length > n + m) warn = true;
-    await step(`Au ${k === 1 ? "premier" : "deuxième"} arrêt, ${K(plur(m, "passager"))} ${m > 1 ? "montent" : "monte"} (un ${K("gain")}) et ${K(plur(dd, "passager"))} ${dd > 1 ? "descendent" : "descend"} (une ${K("perte")}).`, async () => {
+  const unk = UNK, d = N("dep"); let n = d; const M1 = items("m1"), D1 = items("d1"), M2 = items("m2"), D2 = items("d2"), ARR = items("ar");
+  const bus = INV.fixed.bus, heads = items("dep"), F = busSim({ m1: M1.length, d1: D1.length, m2: M2.length, d2: D2.length }, d)[0];
+  const hid = { m1: M1, d1: D1, m2: M2, d2: D2 }[unk] || [];
+  [...D1, ...D2, ...ARR, ...hid].forEach(e => e.style.opacity = 0);
+  let showQ = unk === "dep";
+  const showN = () => { if (!showQ) heads.forEach((h, i) => h.style.opacity = i < n ? 1 : 0); else if (unk === "dep") heads.forEach(h => h.style.opacity = 0);
+    $$(".badge.nb", scene).forEach(b => b.remove()); const b = badge(bus._x, bus._y - bus._h - 1, showQ ? "? dans le bus" : `${n} dans le bus`, "#1E63C4"); b.classList.add("nb"); };
+  await step(unk === "dep" ? `Le bus part avec des passagers : ${K("combien")} ? On ne le sait pas encore.` : `Le bus part avec ${K(plur(d, "passager"))}.`, async () => showN(), 1400);
+  let G = 0, Pp = 0;
+  const stop = async (k, Mo, De, im, id) => {
+    const m = Mo.length, dd = Math.min(De.length, n + m);
+    const tm = im === unk ? `des passagers montent (${K("combien")} ?)` : `${K(plur(m, "passager"))} ${m > 1 ? "montent" : "monte"} (un ${K("gain")})`;
+    const td = id === unk ? `des passagers descendent (${K("combien")} ?)` : `${K(plur(dd, "passager"))} ${dd > 1 ? "descendent" : "descend"} (une ${K("perte")})`;
+    await step(`Au ${k === 1 ? "premier" : "deuxième"} arrêt, ${tm} et ${td}.`, async () => {
       const bd = Math.max(100, Math.min(500, 5000 / Math.max(1, Mo.length + De.length)));
-      for (const e of Mo) { await moveTo(e, bus._x + bus._w * .4, bus._y - bus._h * .3, bd); e.style.opacity = 0; n++; showN(); }
-      for (let i = 0; i < De.length; i++) { const e = De[i]; if (i >= dd) { e.style.opacity = .25; continue; } const tx = e._x, ty = e._y; place(e, bus._x + bus._w * .4, bus._y - bus._h * .3); e.style.opacity = 1; await moveTo(e, tx, ty, bd); n--; showN(); }
+      if (im === unk) { n += m; showQ = true; showN(); } else for (const e of Mo) { await moveTo(e, bus._x + bus._w * .4, bus._y - bus._h * .3, bd); e.style.opacity = 0; n++; showN(); }
+      if (id === unk) { n -= dd; showQ = true; showN(); } else for (let i = 0; i < De.length; i++) { const e = De[i]; if (i >= dd) { e.style.opacity = .25; continue; } const tx = e._x, ty = e._y; place(e, bus._x + bus._w * .4, bus._y - bus._h * .3); e.style.opacity = 1; await moveTo(e, tx, ty, bd); n--; showN(); }
     }, 1400);
     G += m; Pp += dd;
     if (De.length > dd) { snd("attention_bus"); await step(`Attention ! Il ne peut pas descendre ${De.length} passagers : il n'y en avait que ${dd} dans le bus.`, null, 2400); }
   };
-  await stop(1, M1, D1); await stop(2, M2, D2);
-  await step(`On rassemble les ${K("gains")} : ${G} passagers sont montés. On rassemble les ${K("pertes")} : ${Pp} sont descendus.`, null, 1800);
-  const diff = G - Pp;
-  await step(diff ? `Il y a ${K(Math.abs(diff) + (diff > 0 ? " passager" + (Math.abs(diff) > 1 ? "s" : "") + " de plus" : " passager" + (Math.abs(diff) > 1 ? "s" : "") + " de moins"))} qu'au départ : le bus a maintenant ${K(n)} passagers.` : `Autant de gains que de pertes : le bus a ${K("autant")} de passagers qu'au départ (${n}).`, null, 1200);
+  await stop(1, M1, D1, "m1", "d1"); await stop(2, M2, D2, "m2", "d2");
+  const pa = v => plur(v, "passager");
+  if (unk === "dep" || hid.length || ["m1", "d1", "m2", "d2"].includes(unk)) {
+    await step(`À l'arrivée, il y a ${K(pa(F))}.`, async () => { for (const e of ARR) { e.style.opacity = 1; pop(e); await wait(Math.max(30, 1200 / Math.max(1, ARR.length))); } }, 1600);
+    if (unk === "dep") {
+      const net = G - Pp;
+      await step(`Les ${K("gains")} : ${G}. Les ${K("pertes")} : ${Pp}. ${net ? `Le bus a ${net > 0 ? "gagné" : "perdu"} ${pa(Math.abs(net))}` : "Autant de gains que de pertes"}. Donc au départ, il y avait ${net ? `${F} ${net > 0 ? "−" : "+"} ${Math.abs(net)} = ` : ""}${K(pa(d))}.`, async () => { showQ = false; n = F; showN(); heads.forEach(h => { h.style.opacity = 1; pop(h); }); }, 2200);
+    } else {
+      const v = hid.length, mont = unk[0] === "m", arr = unk.endsWith("1") ? "premier" : "deuxième";
+      await step(`Pour arriver à ${F}, il a fallu que ${K(pa(v))} ${mont ? (v > 1 ? "montent" : "monte") : (v > 1 ? "descendent" : "descende")} au ${arr} arrêt.`, async () => { hid.forEach(e => { e.style.opacity = 1; pop(e); }); showQ = false; n = F; showN(); }, 2200);
+    }
+  } else {
+    await step(`On rassemble les ${K("gains")} : ${G} passagers sont montés. On rassemble les ${K("pertes")} : ${Pp} sont descendus.`, null, 1800);
+    const diff = G - Pp;
+    await step(diff ? `Il y a ${K(Math.abs(diff) + (diff > 0 ? " passager" + (Math.abs(diff) > 1 ? "s" : "") + " de plus" : " passager" + (Math.abs(diff) > 1 ? "s" : "") + " de moins"))} qu'au départ : à l'arrivée, le bus a ${K(n)} passagers.` : `Autant de gains que de pertes : à l'arrivée, le bus a ${K("autant")} de passagers qu'au départ (${n}).`,
+      async () => { for (const e of ARR) { e.style.opacity = 1; pop(e); await wait(Math.max(30, 1200 / Math.max(1, ARR.length))); } }, 1400);
+  }
   $("#story").classList.remove("top");
   barsPanel("Avec les barres", [{ lab: "GAIN", segs: [{ n: M1.length, col: "#2E9E44" }, { n: M2.length, col: "#9CCC65" }, ...(Pp > G ? [{ n: Pp - G, dash: 1, txt: `${Pp - G} de moins` }] : [])].filter(s => s.n), mt: 1 }, { lab: "PERTE", segs: [{ n: Pp, col: "#E53935" }, ...(G > Pp ? [{ n: G - Pp, dash: 1, txt: `${G - Pp} de plus` }] : [])].filter(s => s.n) }]);
   await step(`Avec les barres : les ${K("gains")} bout à bout, les ${K("pertes")} bout à bout, et on compare.`, null, 400);
 }
-tBus.check = () => !N("dep") ? "Mets des passagers dans le bus au départ." : (N("m1") + N("d1") + N("m2") + N("d2") === 0 ? "Fais monter ou descendre des passagers à un arrêt." : null);
+tBus.check = () => { const r = SOLVE.bus(uCounts()); if (r.bad) return r.bad;
+  if (!N("dep")) return "Mets des passagers dans le bus au départ, ou à l'arrivée et aux arrêts : ce qui manque se calcule tout seul.";
+  return N("m1") + N("d1") + N("m2") + N("d2") === 0 ? "Fais monter ou descendre des passagers à un arrêt." : null; };
 
 // la scène garde le format 16/9 et prend toute la place disponible (iPad, ordinateur, ENI)
 function fitScene() {
