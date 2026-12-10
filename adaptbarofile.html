@@ -81,9 +81,9 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 .bar{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center}
 .bar .sp{flex:1}
 .scenewrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
-.scene{position:relative;aspect-ratio:16/9;width:100%;max-height:100%;flex:none;border-radius:1.125rem;overflow:hidden;background:#cfe7f7 center/cover no-repeat;box-shadow:0 0.375rem 1.25rem rgba(0,0,0,.18);touch-action:none;user-select:none;-webkit-user-select:none}
+.scene{position:relative;aspect-ratio:16/9;width:100%;max-height:100%;flex:none;border-radius:0;overflow:hidden;background:#cfe7f7 center/cover no-repeat;box-shadow:0 0.375rem 1.25rem rgba(0,0,0,.18);touch-action:none;user-select:none;-webkit-user-select:none}
 .scene .el{position:absolute;pointer-events:auto;touch-action:none}
-.scene img.el{object-fit:contain;filter:drop-shadow(0 0.1875rem 0.1875rem rgba(0,0,0,.25))}
+.scene img.el{object-fit:contain}
 .scene.abs{background-color:#fbf8f1;background-image:repeating-linear-gradient(0deg,#ebe5d6 0 1px,transparent 1px 2.5rem),repeating-linear-gradient(90deg,#ebe5d6 0 1px,transparent 1px 2.5rem)!important;background-size:auto!important}
 .scene .absHide{visibility:hidden}.scene img.el.ico{filter:none}
 .scene .fix{pointer-events:none}
@@ -103,7 +103,7 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 .tray .it.hint{animation:hint 1s ease-in-out infinite}
 @keyframes hint{50%{box-shadow:0 0 0 0.375rem rgba(46,158,68,.6)}}
 .tray .it small{position:absolute;bottom:-1px;font-size:.62rem;color:var(--mut)}
-.ghost{position:fixed;pointer-events:none;z-index:100;transform:translate(-50%,-50%) scale(1.08);filter:drop-shadow(0 0.5rem 0.625rem rgba(0,0,0,.35))}
+.ghost{position:fixed;pointer-events:none;z-index:100;transform:translate(-50%,-50%) scale(1.08)}
 .ok{outline:0.3125rem solid rgba(46,158,68,.95);outline-offset:0.125rem;border-radius:0.75rem}
 .ko{outline:0.3125rem solid rgba(229,57,53,.95);outline-offset:0.125rem;border-radius:0.75rem}
 @keyframes shake{20%,60%{transform:translateX(-0.625rem)}40%,80%{transform:translateX(0.625rem)}}
@@ -390,9 +390,11 @@ function mkEl(type, x, y, h, { cube = false, fix = false, z = 5 } = {}) {   // (
 }
 function place(el, x, y) { el._x = x; el._y = y; el.style.left = (x - el._w / 2) + "%"; el.style.top = (y - el._h) + "%"; }
 function moveTo(el, x, y, ms = 700, ease = "ease-in-out") {
-  const a = { left: el.style.left, top: el.style.top }; place(el, x, y);
-  const b = { left: el.style.left, top: el.style.top };
-  try { return el.animate([a, b], { duration: ms, easing: ease }).finished.catch(() => {}); } catch (e) { return wait(ms); }
+  // on pose l'élément à l'arrivée puis on anime seulement « transform » (léger pour la carte graphique de l'ENI)
+  const W = scene.clientWidth, H = scene.clientHeight, x0 = el._x, y0 = el._y; place(el, x, y);
+  const dx = (x0 - x) * W / 100, dy = (y0 - y) * H / 100;
+  if (!dx && !dy) return wait(ms);
+  try { return el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "translate(0px,0px)" }], { duration: ms, easing: ease }).finished.catch(() => {}); } catch (e) { return wait(ms); }
 }
 function fade(el, to, ms = 400) { const from = getComputedStyle(el).opacity; el.style.opacity = to; try { return el.animate([{ opacity: from }, { opacity: to }], { duration: ms }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
 function pop(el, ms = 350) { try { return el.animate([{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .7 }, { transform: "scale(1)", opacity: 1 }], { duration: ms }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
