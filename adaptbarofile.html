@@ -90,6 +90,7 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 .cube{position:absolute;border-radius:12%;box-shadow:inset -0.25rem -0.3125rem 0 rgba(0,0,0,.18),inset 0.1875rem 0.1875rem 0 rgba(255,255,255,.35),0 0.125rem 0.1875rem rgba(0,0,0,.3);border:0.125rem solid rgba(0,0,0,.35)}
 .zone{position:absolute;border:0.1875rem dashed rgba(255,255,255,.95);border-radius:1.125rem;background:rgba(255,255,255,.16);box-shadow:0 0 0 0.125rem rgba(0,0,0,.18) inset}
 .zone .zl{position:absolute;left:.3em;top:-.1em;transform:translateY(-100%);background:#fff;border-radius:.6em;padding:.15em .45em;font-size:.78em;font-weight:700;display:flex;gap:.35em;align-items:center;box-shadow:0 1px 0.25rem rgba(0,0,0,.2);white-space:nowrap;max-width:calc(100% - .4em);box-sizing:border-box}
+.zone .zl{z-index:9}
 .zone .zl .lab{white-space:normal;line-height:1.1;min-width:0;flex:0 1 auto}.zone .zl button,.zone .zl .cnt{flex:none}
 .zone .zl.in{transform:none;top:0.375rem}
 .zone .zl button{border:0;width:2.1em;height:2.1em;border-radius:.5em;background:#eef2fa;font-weight:800;padding:0;font-size:1em}
@@ -399,7 +400,8 @@ function moveTo(el, x, y, ms = 700, ease = "ease-in-out") {
 function fade(el, to, ms = 400) { const from = getComputedStyle(el).opacity; el.style.opacity = to; try { return el.animate([{ opacity: from }, { opacity: to }], { duration: ms }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
 function pop(el, ms = 350) { try { return el.animate([{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .7 }, { transform: "scale(1)", opacity: 1 }], { duration: ms }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
 function pulse(el) { try { el.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 500 }); } catch (e) {} }
-function badge(x, y, t, col) { const b = document.createElement("div"); b.className = "badge"; b.style.left = x + "%"; b.style.top = y + "%"; if (col) b.style.background = col; b.textContent = t; scene.append(b); pop(b); return b; }
+let PLAYRUN = -1;
+function badge(x, y, t, col) { if (PLAYRUN !== -1 && PLAYRUN !== RUN) return document.createElement("div"); const b = document.createElement("div"); b.className = "badge"; b.style.left = x + "%"; b.style.top = y + "%"; if (col) b.style.background = col; b.textContent = t; scene.append(b); pop(b); return b; }
 function clearScene() { scene.classList.remove("abs"); $("#story").classList.remove("top"); $$(".el,.zone,.badge,.bars", scene).forEach(e => e.remove()); $("#story").classList.remove("on"); $("#story").innerHTML = ""; }
 function sceneXY(cx, cy) { const r = scene.getBoundingClientRect(); return [(cx - r.left) / r.width * 100, (cy - r.top) / r.height * 100, cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom]; }
 function inTray(cx, cy) { const r = $("#tray").getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top - 10 && cy <= r.bottom; }
@@ -511,14 +513,12 @@ function zoneAt(x, y, type) {
   return null;
 }
 function addItem(id, type, x, y) {
-  const Z = INV.zones[id], [, zx, zy, zw, zh, , , sz, mx] = Z.def;
-  if (Z.items.length >= mx) { toast(`Pas plus de ${mx} ici.`); return null; }
+  const Z = INV.zones[id], [, zx, zy, zw, zh, , , sz] = Z.def;
   if (INV.s.id === "chaperon" && !chapCanAdd(id)) return null;
-  const el = mkEl(type, 0, 0, type === "croco" ? sz * .5 : sz, { cube: INV.cube, z: 6 });
+  const base = baseH(id, type), el = mkEl(type, 0, 0, base * (Z.k || 1), { cube: INV.cube, z: 6 }); el._base = base;
   const hx = el._w / 2 + .5, hy = el._h + .5;
   place(el, Math.max(zx + hx, Math.min(zx + zw - hx, x)), Math.max(zy + hy, Math.min(zy + zh - .5, y)));
-  if (id === "dep") placeBusHead(el, Z.items.length);
-  el._zone = id; Z.items.push(el); INV.items.push(el); pop(el);
+  el._zone = id; Z.items.push(el); INV.items.push(el); arrange(id); pop(el);
   el.addEventListener("pointerdown", ev => { if (INV.playing) return; drag(ev, type, INV.cube, (cx, cy) => {
     const [x2, y2, inside] = sceneXY(cx, cy);
     const zid = inside ? zoneAt(x2, y2 + el._h / 2, type) : null;
@@ -527,26 +527,56 @@ function addItem(id, type, x, y) {
   }); });
   count(); return el;
 }
-function placeBusHead(el, i) { // têtes dans les fenêtres du bus (sans cubes)
-  if (INV.cube) { place(el, 6 + (i % 5) * 5.2 + 2.6, 64 + Math.floor(i / 5) * 9); return; }
-  const bus = INV.fixed.bus, bw = bus._w, bx = bus._x - bw / 2, top = bus._y - bus._h;
+function busHeads() { // têtes dans les fenêtres du bus (images) ; en mode cubes, grille normale
+  const L = INV.zones.dep.items, n = L.length, bus = INV.fixed.bus, bw = bus._w, bx = bus._x - bw / 2, top = bus._y - bus._h;
   const slots = [.09, .16, .23, .325, .395, .465, .56, .63, .70, .86];
-  el.src = P + (el._type === "passagere" ? "tete_passagere" : "tete_passager") + ".png";
-  el._h = bus._h * .19; el._w = el._h * 1.05 / W2H(); el.style.width = el._w + "%"; el.style.height = el._h + "%";
-  place(el, bx + bw * slots[i], top + bus._h * .53);
+  const rows = n <= 10 ? 1 : n <= 24 ? 2 : 3, per = Math.ceil(n / rows);
+  const hh = n <= 10 ? bus._h * .19 : Math.min(bus._h * .19 / rows * 1.6, (bw * .7 / per) * W2H() / 1.05);
+  L.forEach((el, i) => {
+    el.src = P + (el._type === "passagere" ? "tete_passagere" : "tete_passager") + ".png";
+    el._h = hh; el._w = hh * 1.05 / W2H(); el.style.width = el._w + "%"; el.style.height = el._h + "%";
+    if (n <= 10) place(el, bx + bw * slots[i], top + bus._h * .53);
+    else { const r = Math.floor(i / per), c = i % per; place(el, bx + bw * (.07 + .7 * (c + .5) / per), top + bus._h * (.62 - (rows - 1 - r) * .17)); }
+  });
 }
-function removeEl(el) { const Z = INV.zones[el._zone]; Z.items = Z.items.filter(e => e !== el); INV.items = INV.items.filter(e => e !== el); el.remove(); if (el._zone === "dep") Z.items.forEach((e, i) => placeBusHead(e, i)); count(); }
+// ---------- rangement automatique : les éléments rapetissent quand il y en a beaucoup
+function baseH(id, type) { const sz = INV.zones[id].def[7]; return INV.cube && CUBE[type] ? Math.min(sz, 7) : type === "croco" ? sz * .5 : sz; }
+function setSize(el, h) {
+  if (el.classList.contains("cube")) { el._h = h; el._w = h / W2H(); }
+  else { el._h = h; el._w = wPct(el._type, h); }
+  el.style.width = el._w + "%"; el.style.height = el._h + "%"; place(el, el._x, el._y);
+}
+function fitIn(L, rx, ry, rw, rh, kMax = 1) { // échelle et positions (grille) pour faire tenir L dans le rectangle
+  const n = L.length; if (!n) return { k: kMax, pos: [] };
+  const wOf = (e, h) => e.classList.contains("cube") ? h / W2H() : wPct(e._type, h);
+  let k = kMax, cw, ch, cols;
+  for (let t = 0; t < 60; t++) {
+    cw = Math.max(...L.map(e => wOf(e, (e._base || e._h) * k))) * 1.12; ch = Math.max(...L.map(e => (e._base || e._h) * k)) * 1.1;
+    cols = Math.max(1, Math.floor((rw - 1) / cw));
+    if (Math.ceil(n / cols) * ch <= rh - 1 || k < .08) break;
+    k *= .92;
+  }
+  return { k, pos: L.map((e, i) => [rx + .5 + cw / 2 + (i % cols) * cw, ry + rh - .5 - Math.floor(i / cols) * ch]) };
+}
+function arrange(id, force) {
+  const Z = INV.zones[id]; if (!Z) return;
+  if (id === "dep" && !INV.cube && INV.fixed.bus) return busHeads();
+  const [, zx, zy0, zw, zh0] = Z.def, lab = zy0 < 12 ? 8 : 0, zy = zy0 + lab, zh = zh0 - lab, r = fitIn(Z.items, zx, zy, zw, zh);
+  if (!force && Math.abs(r.k - (Z.k || 1)) < .03) return; // même taille : on laisse les éléments où l'élève les a posés
+  Z.k = r.k; Z.items.forEach((e, i) => { setSize(e, (e._base || e._h) * r.k); place(e, ...r.pos[i]); });
+}
+function removeEl(el) { const Z = INV.zones[el._zone]; Z.items = Z.items.filter(e => e !== el); INV.items = INV.items.filter(e => e !== el); el.remove(); arrange(el._zone); count(); }
 function removeLast(id) { const Z = INV.zones[id]; if (Z.items.length) removeEl(Z.items[Z.items.length - 1]); }
 function autoPos(id, type, n) {
-  const [, zx, zy, zw, zh, , , sz] = INV.zones[id].def;
-  const w = (INV.cube && CUBE[type] ? Math.min(sz, 7) / W2H() : wPct(type, sz)) * 1.15, h = (INV.cube && CUBE[type] ? Math.min(sz, 7) : sz) * 1.12;
+  const [, zx, zy0, zw, zh0] = INV.zones[id].def, lab = zy0 < 12 ? 8 : 0, zy = zy0 + lab, zh = zh0 - lab, bh = baseH(id, type) * (INV.zones[id].k || 1);
+  const w = (INV.cube && CUBE[type] ? bh / W2H() : wPct(type, bh)) * 1.15, h = bh * 1.12;
   const cols = Math.max(1, Math.floor((zw - 2) / w)), col = n % cols, row = Math.floor(n / cols);
   return [zx + 1 + w / 2 + col * w, zy + zh - 1 - row * h];
 }
 function addAuto(id) {
   const Z = INV.zones[id], [, zx, zy, zw, zh, , acc, sz] = Z.def, n = Z.items.length;
   const type = acc.length > 1 ? acc[n % acc.length] : acc[0];
-  if (INV.s.id === "zoo") { const t = ["tigre", "panda", "croco"]; return addItem(id, t[n % 3], zx + 8 + (n % 6) * (zw - 12) / 5, zy + zh * (n < 6 ? .5 : .95)); }
+  if (INV.s.id === "zoo") { const t = ["tigre", "panda", "croco"][n % 3], e = addItem(id, t, zx + zw / 2, zy + zh / 2); arrange(id, true); return e; }
   addItem(id, type, ...autoPos(id, type, n));
 }
 // Chaperon : début, transformation (loup / chute) et fin. Quand deux sont remplis, le troisième se calcule et se bloque.
@@ -596,7 +626,8 @@ function syncChaperon() {
     const Z = INV.zones[id];
     let au = Z.items.filter(e => e._auto);
     while (au.length > want[id]) drop(au.pop());
-    while (au.length < want[id]) { const e = mkEl("galette", ...autoPos(id, "galette", Z.items.length), 7, { cube: INV.cube, fix: true, z: 6 }); e._zone = id; e._auto = true; Z.items.push(e); INV.items.push(e); au.push(e); pop(e); }
+    while (au.length < want[id]) { const bh = baseH(id, "galette"), e = mkEl("galette", ...autoPos(id, "galette", Z.items.length), bh * (Z.k || 1), { cube: INV.cube, fix: true, z: 6 }); e._base = bh; e._zone = id; e._auto = true; Z.items.push(e); INV.items.push(e); au.push(e); pop(e); }
+    arrange(id);
     Z.el.classList.toggle("auto", a === GRP[id]);
   }
   const both = N("loup") && N("tombe"), lf = lupFirst(), tag = id => a === GRP[id] ? " (calculé)" : "";
@@ -655,11 +686,11 @@ function absEl(el, on) {
 function setAbs(on) { if (INV) INV.abs = on; scene.classList.toggle("abs", on); $$(".el", scene).forEach(el => absEl(el, on)); }
 async function tell(onlyAbs) {
   onlyAbs = onlyAbs === true;
-  const s = INV.s, run = ++RUN; TEXT = []; INV.playing = true;
+  const s = INV.s, run = ++RUN; PLAYRUN = run; TEXT = []; INV.playing = true;
   const ok = () => run === RUN;
   const step = async (html, f, pause = 1600) => { if (!ok()) throw 0; say(html); if (f) await f(); if (!ok()) throw 0; await wait(pause); if (!ok()) throw 0; };
-  const snap = INV.items.map(el => [el, el._x, el._y, el.style.opacity]);
-  const restore = () => { $$(".badge,.bars", scene).forEach(e => e.remove()); $$(".el.tmp", scene).forEach(e => e.remove()); snap.forEach(([el, x, y, o]) => { el.style.opacity = o || ""; el.style.display = ""; el.classList.remove("ok", "ko"); place(el, x, y); }); Object.values(INV.fixed).forEach(f => { place(f, f._ox ?? f._x, f._oy ?? f._y); f.style.opacity = ""; }); zonesHide(false); $("#story").classList.remove("on", "top"); INV.playing = false; setAbs(false); };
+  const snap = INV.items.map(el => [el, el._x, el._y, el.style.opacity, el._h]);
+  const restore = () => { $$(".badge,.bars", scene).forEach(e => e.remove()); $$(".el.tmp", scene).forEach(e => e.remove()); snap.forEach(([el, x, y, o, h]) => { el.style.opacity = o || ""; el.style.display = ""; el.classList.remove("ok", "ko"); if (el._h !== h) setSize(el, h); place(el, x, y); }); Object.values(INV.fixed).forEach(f => { place(f, f._ox ?? f._x, f._oy ?? f._y); f.style.opacity = ""; }); zonesHide(false); $("#story").classList.remove("on", "top"); INV.playing = false; setAbs(false); };
   Object.values(INV.fixed).forEach(f => { f._ox = f._x; f._oy = f._y; });
   const err = m => { INV.playing = false; dialog(`<h3>Il manque quelque chose</h3><p>${m}</p>`, [["D'accord", ""]]); };
   try {
@@ -684,14 +715,16 @@ async function tell(onlyAbs) {
 }
 function openBarInv() { const s = INV.s, cube = INV.cube; setBar([["← Décors", () => openDecor(cube ? "inv-cube" : "inv-img"), "alt"], ["🗑 Tout enlever", () => openInv(s, cube), "alt"], "|", ["📖 Texte", showText, "alt", "bTxt"], ["▶ Raconter l'histoire", tell, "go", "bTell"]]); if (!TEXT.length) $("#bTxt").style.display = "none"; }
 const items = id => INV.zones[id].items;
-const tmp = (type, x, y, h, opt = {}) => { const e = mkEl(type, x, y, h, Object.assign({ cube: INV.cube, z: 7 }, opt)); e.classList.add("tmp"); if (INV.abs) absEl(e, true); return e; };
+const tmp = (type, x, y, h, opt = {}) => { if (PLAYRUN !== RUN) return document.createElement("div"); const e = mkEl(type, x, y, h, Object.assign({ cube: INV.cube, z: 7 }, opt)); e.classList.add("tmp"); if (INV.abs) absEl(e, true); return e; };
 
 // ---------------- Chaperon rouge : transformation
 async function tChaperon(step) {
   const n = N("deb"), g = N("loup"), p = N("tombe"), m = n + g - p, lf = lupFirst();
   const girl = INV.fixed.chaperon, pan = INV.fixed.panier, gp = items("deb"), gl = items("loup"), gf = items("tombe"), gt = items("fin");
   gt.forEach(e => e.style.opacity = 0); gf.forEach(e => e.style.opacity = 0);
-  const slot = k => [pan._x - 5 + (k % 5) * 2.5, pan._y - pan._h * .45 - Math.floor(k / 5) * 3];
+  const tot = Math.max(1, n + g), sc = Math.max(5, Math.ceil(Math.sqrt(tot * 1.5))), sdx = Math.min(2.5, 13 / sc), sdy = Math.min(3, 28 / Math.ceil(tot / sc));
+  const slot = k => [pan._x - (sc - 1) * sdx / 2 + (k % sc) * sdx, pan._y - pan._h * .45 - Math.floor(k / sc) * sdy];
+  [...gp, ...gl].forEach(e => { if (e._w > sdx * 1.1) setSize(e, e._h * sdx * 1.1 / e._w); });
   await step(`Au ${K("début")}, le Petit Chaperon rouge a ${K(plur(n, "galette"))} dans son panier.`, async () => { gp.forEach((e, i) => setTimeout(() => pulse(e), i * 120)); });
   await step("Elle part chez Mère-grand, à travers la forêt.", async () => {
     await Promise.all(gp.map((e, i) => moveTo(e, ...slot(i), 700)));
@@ -703,14 +736,14 @@ async function tChaperon(step) {
     const wolf = tmp("loup", 104, 84, 33, { cube: false });
     await step(`Dans la forêt, elle rencontre le ${K("loup cuisinier")}. Il lui donne ${K(plur(g, "galette"))} toutes chaudes : elle en a ${K("gagné")} ${g}. Dans le panier, il y en a maintenant ${carry.length + g}.`, async () => {
       await moveTo(wolf, 62, 84, 1300);
-      for (const e of gl) { e.style.opacity = 1; e.style.zIndex = 9; await moveTo(e, ...slot(carry.length), 550); carry.push(e); }
+      for (const e of gl) { e.style.opacity = 1; e.style.zIndex = 9; await moveTo(e, ...slot(carry.length), Math.max(120, Math.min(550, 6000 / g))); carry.push(e); }
       moveTo(wolf, 112, 84, 1200);
     }, 1800);
   };
   const fallStep = async () => {
     const lost = carry.splice(carry.length - p, p);
     await step(`Oh ! Elle trébuche sur une racine : ${K(plur(p, "galette"))} ${p > 1 ? "tombent" : "tombe"} du panier. Elle les a ${K("perdue" + (p > 1 ? "s" : ""))}. Il lui en reste ${carry.length}.`, async () => {
-      await Promise.all(lost.map((e, i) => moveTo(e, e._x - 6 + i * 3, 97, 900, "cubic-bezier(.5,0,1,1)").then(() => fade(e, .35))));
+      await Promise.all(lost.map((e, i) => moveTo(e, Math.max(2, Math.min(98, e._x - 6 + i * Math.min(3, 40 / p))), 97, 900, "cubic-bezier(.5,0,1,1)").then(() => fade(e, .35))));
     }, 1800);
   };
   if (!g && !p) await step("Elle fait très attention : elle n'en perd aucune et n'en gagne aucune.", null, 1400);
@@ -749,8 +782,8 @@ async function tZoo(step) {
   const cols = { tigre: "#F9C80E", panda: "#2E9E44", croco: "#7B3FA0" }, k = parts.length;
   await step(parts.map(t => `Les ${K(plur(by(t).length, NM[t][0], NM[t][1]))} forment une ${K("partie")}.`).join(" "), async () => {
     const moves = [];
-    parts.forEach((t, j) => { const cx = 6 + 88 * (j + .5) / k, L = by(t), per = Math.max(1, Math.ceil(L.length / 2));
-      L.forEach((e, i) => moves.push(moveTo(e, cx - (Math.min(per, L.length) - 1) * e._w * .55 + (i % per) * e._w * 1.1, 62 + Math.floor(i / per) * 17, 1100))); });
+    parts.forEach((t, j) => { const L = by(t), r = fitIn(L, 6 + 88 * j / k, 42, 88 / k, 42);
+      L.forEach((e, i) => { setSize(e, (e._base || e._h) * r.k); moves.push(moveTo(e, ...r.pos[i], 1100)); }); });
     await Promise.all(moves);
     parts.forEach((t, j) => badge(6 + 88 * (j + .5) / k, 36, `${by(t).length} ${NM[t][by(t).length > 1 ? 1 : 0]}`, cols[t]));
   }, 2000);
@@ -769,22 +802,27 @@ async function tPirates(step) {
     snd("attention_pirates");
     await step(`Attention ! Il y a ${K(plur(p, "pirate"))} et seulement ${K(plur(c, "pièce"))} : il n'y en a ${K("pas assez")} pour en donner une à chaque pirate. Ils ne vont pas être contents !`, async () => { coins.forEach(e => pulse(e)); }, 2600);
     const par = tmp("perroquet", 88, 40, 20, { cube: false }); pop(par);
-    await step(`Le ${K("perroquet")} garde ${c > 1 ? "les " + c + " pièces" : "la pièce"}. Il faudrait trouver ${K(plur(p - c, "pièce"))} de plus pour que chacun en ait une.`, async () => { await Promise.all(coins.map((e, i) => moveTo(e, 84 + (i % 4) * 2.4, 44 + Math.floor(i / 4) * 4, 900))); }, 1400);
+    await step(`Le ${K("perroquet")} garde ${c > 1 ? "les " + c + " pièces" : "la pièce"}. Il faudrait trouver ${K(plur(p - c, "pièce"))} de plus pour que chacun en ait une.`, async () => { await Promise.all(coins.map((e, i) => moveTo(e, 82 + (i % 6) * 2.2, 44 + Math.floor(i / 6) * 3.5, 900))); }, 1400);
     barsPanel("Avec les barres", [{ segs: [{ n: c, col: "#F57C00", txt: `PIÈCES : ${c}`, top: 1 }, { n: p - c, dash: 1, txt: `il manque ${p - c}`, top: 1 }], mt: 1 }, { segs: pir.map((_, j) => ({ n: 1, col: j % 2 ? "#2E9E44" : "#1E63C4", txt: j ? "" : "1 par pirate" })) }]);
     await step(`Avec les barres : ${p} pirates, il faut au moins ${p} pièces pour en donner une à chacun.`, null, 400);
     return;
   }
   const got = pir.map(() => 0);
-  const pile = (j, k) => { const pp = pir[j], w = coins[0]._w * .9; return [pp._x + ((k % 3) - 1) * w, pp._y - pp._h - 1 - Math.floor(k / 3) * coins[0]._h * .75]; };
-  const pileTop = j => pir[j]._y - pir[j]._h - 1 - Math.ceil(Math.max(1, got[j]) / 3) * coins[0]._h * .75 - coins[0]._h;
+  // piles de pièces au-dessus des pirates : plus il y en a, plus les pièces rapetissent
+  const ps = p > 1 ? (pir[p - 1]._x - pir[0]._x) / (p - 1) : 30;
+  let ch = coins[0]._h, cw = coins[0]._w, pc = 3;
+  for (let t = 0; t < 50; t++) { pc = Math.max(1, Math.min(5, Math.floor(ps * .75 / (cw * .9)))); if (Math.ceil(Math.max(q, 1) / pc) * ch * .75 <= 34 || ch < 1) break; ch *= .9; cw *= .9; }
+  if (Math.abs(ch - coins[0]._h) > .01) { coins.forEach(e => setSize(e, ch)); cw = coins[0]._w; }
+  const pile = (j, k) => [pir[j]._x + ((k % pc) - (Math.min(pc, q) - 1) / 2) * cw * .9, pir[j]._y - pir[j]._h - 1 - Math.floor(k / pc) * ch * .75];
+  const pileTop = j => pir[j]._y - pir[j]._h - 1 - Math.ceil(Math.max(1, got[j]) / pc) * ch * .75 - ch;
   await step(`Ils partagent : une pièce pour chaque pirate, chacun son tour, pour que ${K("chaque")} pirate ait la même chose.`, async () => {
-    for (let i = 0; i < q * p; i++) { const j = i % p, e = coins[i]; e.style.zIndex = 9; const [x, y] = pile(j, got[j]++); await moveTo(e, x, y, Math.max(220, 520 - c * 12)); }
+    for (let i = 0; i < q * p; i++) { const j = i % p, e = coins[i]; e.style.zIndex = 9; const [x, y] = pile(j, got[j]++); await moveTo(e, x, y, Math.max(60, Math.min(520, 9000 / Math.max(1, q * p)))); }
   }, 1200);
   if (r) {
     snd("attention_pirates");
     await step(`Attention ! Il reste ${K(plur(r, "pièce"))}. Si on les donne, les pirates ne vont pas être contents : ils n'auront pas tous le même nombre de pièces !`, async () => { coins.slice(q * p).forEach(e => pulse(e)); }, 2600);
     const par = tmp("perroquet", 88, 40, 20, { cube: false }); pop(par);
-    await step(`Le ${K("perroquet")} garde ${r > 1 ? "les " + r + " pièces qui restent" : "la pièce qui reste"}.`, async () => { await Promise.all(coins.slice(q * p).map((e, i) => moveTo(e, 84 + (i % 4) * 2.4, 44 + Math.floor(i / 4) * 4, 900))); }, 1400);
+    await step(`Le ${K("perroquet")} garde ${r > 1 ? "les " + r + " pièces qui restent" : "la pièce qui reste"}.`, async () => { await Promise.all(coins.slice(q * p).map((e, i) => moveTo(e, 82 + (i % 6) * 2.2, 44 + Math.floor(i / 6) * 3.5, 900))); }, 1400);
   }
   await step(q ? `${K("Chaque")} pirate a ${K(plur(q, "pièce"))}.` : `Il n'y a pas assez de pièces pour en donner une à chaque pirate !`, async () => { pir.forEach((pp, j) => badge(pp._x, pileTop(j), q)); }, 1600);
   $$(".badge", scene).forEach(b => b.remove());
@@ -803,7 +841,8 @@ function vline(x, y1, y2, col, w) { // trait vertical (ligne de départ, corresp
 async function tBlanche(step) {
   const A = items("bn"), B = items("pr"), a = A.length, b = B.length, e = Math.abs(a - b);
   await step(`Blanche-Neige a ${K(plur(a, "bonbon"))}. Prof en a ${K(b)}.`, async () => { A.forEach(x => pulse(x)); await wait(500); B.forEach(x => pulse(x)); }, 1400);
-  const sp = Math.min(4.2, 74 / Math.max(a, b, 1));
+  const sp = Math.min(4.2, 74 / Math.max(a, b, 1)), maxW = sp * .92;
+  [...A, ...B].forEach(x => { if (x._w > maxW) setSize(x, x._h * maxW / x._w); }); // beaucoup de bonbons : ils rapetissent pour rester séparés
   await step("Pour comparer, on les aligne bien, chacun sur sa ligne, en partant du même côté.", async () => {
     await Promise.all([...A.map((x, i) => moveTo(x, 22 + sp / 2 + i * sp, 46, 1000)), ...B.map((x, i) => moveTo(x, 22 + sp / 2 + i * sp, 76, 1000)),
       moveTo(INV.fixed.princesse, 9, 50, 1000), moveTo(INV.fixed.prof, 9, 80, 1000)]);
@@ -850,8 +889,9 @@ async function tBus(step) {
   const stop = async (k, Mo, De) => {
     const m = Mo.length, dd = Math.min(De.length, n + m); if (De.length > n + m) warn = true;
     await step(`Au ${k === 1 ? "premier" : "deuxième"} arrêt, ${K(plur(m, "passager"))} ${m > 1 ? "montent" : "monte"} (un ${K("gain")}) et ${K(plur(dd, "passager"))} ${dd > 1 ? "descendent" : "descend"} (une ${K("perte")}).`, async () => {
-      for (const e of Mo) { await moveTo(e, bus._x + bus._w * .4, bus._y - bus._h * .3, 500); e.style.opacity = 0; n++; showN(); }
-      for (let i = 0; i < De.length; i++) { const e = De[i]; if (i >= dd) { e.style.opacity = .25; continue; } const tx = e._x, ty = e._y; place(e, bus._x + bus._w * .4, bus._y - bus._h * .3); e.style.opacity = 1; await moveTo(e, tx, ty, 500); n--; showN(); }
+      const bd = Math.max(100, Math.min(500, 5000 / Math.max(1, Mo.length + De.length)));
+      for (const e of Mo) { await moveTo(e, bus._x + bus._w * .4, bus._y - bus._h * .3, bd); e.style.opacity = 0; n++; showN(); }
+      for (let i = 0; i < De.length; i++) { const e = De[i]; if (i >= dd) { e.style.opacity = .25; continue; } const tx = e._x, ty = e._y; place(e, bus._x + bus._w * .4, bus._y - bus._h * .3); e.style.opacity = 1; await moveTo(e, tx, ty, bd); n--; showN(); }
     }, 1400);
     G += m; Pp += dd;
     if (De.length > dd) { snd("attention_bus"); await step(`Attention ! Il ne peut pas descendre ${De.length} passagers : il n'y en avait que ${dd} dans le bus.`, null, 2400); }
