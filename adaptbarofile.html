@@ -80,6 +80,9 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 .stage{display:flex;flex-direction:column;gap:0.5rem;height:calc(100vh - 4rem - 1.25rem);height:calc(100dvh - 4rem - 1.25rem)}
 .bar{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center}
 .bar .sp{flex:1}
+.playctl{display:inline-flex;gap:0.5rem;align-items:center;flex-wrap:wrap}.playctl .seg button{min-height:2.75rem;padding:0.375rem 0.75rem}
+.playctl .stepbtn{min-height:2.75rem}.playctl .stepbtn.on{background:#1E63C4;color:#fff;border-color:#1E63C4}
+#bNext.wait{animation:hint 1s ease-in-out infinite}
 .scenewrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
 .scene{position:relative;aspect-ratio:16/9;width:100%;max-height:100%;flex:none;border-radius:0;overflow:hidden;background:#cfe7f7 center/cover no-repeat;box-shadow:0 0.375rem 1.25rem rgba(0,0,0,.18);touch-action:none;user-select:none;-webkit-user-select:none}
 .scene .el{position:absolute;pointer-events:auto;touch-action:none}
@@ -251,7 +254,11 @@ function snd(n) { if (muted) return; try { const a = AUD[n] || (AUD[n] = new Aud
 function setMute() { $("#btnMute").textContent = muted ? "🔇" : "🔊"; }
 $("#btnMute").onclick = () => { muted = !muted; try { localStorage.setItem("ab_mute", muted ? "1" : "0"); } catch (e) {} setMute(); };
 setMute();
-const wait = ms => new Promise(r => setTimeout(r, ms));
+let SPEED = 1, STEPMODE = false;
+try { SPEED = +localStorage.getItem("ab_speed") || 1; STEPMODE = localStorage.getItem("ab_stepmode") === "1"; } catch (e) {}
+const PLAYING = () => typeof INV !== "undefined" && INV && INV.playing;
+const SPD = ms => PLAYING() ? ms / SPEED : ms; // durée ajustée à la vitesse choisie
+const wait = ms => new Promise(r => setTimeout(r, SPD(ms)));
 let level = 2; try { const v = localStorage.getItem("ab_lv"); if (v !== null) level = +v; } catch (e) {}
 let RUN = 0; // jeton pour interrompre une animation
 function show(v, title) {
@@ -403,11 +410,11 @@ function moveTo(el, x, y, ms = 700, ease = "ease-in-out") {
   const W = scene.clientWidth, H = scene.clientHeight, x0 = el._x, y0 = el._y; place(el, x, y);
   const dx = (x0 - x) * W / 100, dy = (y0 - y) * H / 100;
   if (!dx && !dy) return wait(ms);
-  try { return el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "translate(0px,0px)" }], { duration: ms, easing: ease }).finished.catch(() => {}); } catch (e) { return wait(ms); }
+  try { return el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "translate(0px,0px)" }], { duration: SPD(ms), easing: ease }).finished.catch(() => {}); } catch (e) { return wait(ms); }
 }
-function fade(el, to, ms = 400) { const from = getComputedStyle(el).opacity; el.style.opacity = to; try { return el.animate([{ opacity: from }, { opacity: to }], { duration: ms }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
-function pop(el, ms = 350) { try { return el.animate([{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .7 }, { transform: "scale(1)", opacity: 1 }], { duration: ms }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
-function pulse(el) { try { el.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 500 }); } catch (e) {} }
+function fade(el, to, ms = 400) { const from = getComputedStyle(el).opacity; el.style.opacity = to; try { return el.animate([{ opacity: from }, { opacity: to }], { duration: SPD(ms) }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
+function pop(el, ms = 350) { try { return el.animate([{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .7 }, { transform: "scale(1)", opacity: 1 }], { duration: SPD(ms) }).finished.catch(() => {}); } catch (e) { return wait(ms); } }
+function pulse(el) { try { el.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: SPD(500) }); } catch (e) {} }
 let PLAYRUN = -1;
 function badge(x, y, t, col) { if (PLAYRUN !== -1 && PLAYRUN !== RUN) return document.createElement("div"); const b = document.createElement("div"); b.className = "badge"; b.style.left = x + "%"; b.style.top = y + "%"; if (col) b.style.background = col; b.textContent = t; scene.append(b); pop(b); return b; }
 function clearScene() { scene.classList.remove("abs"); $("#story").classList.remove("top"); $$(".el,.zone,.badge,.bars", scene).forEach(e => e.remove()); $("#story").classList.remove("on"); $("#story").innerHTML = ""; }
@@ -513,7 +520,7 @@ function openInv(s, cube) {
     it.addEventListener("pointerdown", e => drag(e, type, cube, (cx, cy) => dropNew(type, cx, cy)));
   });
   setBar([["← Décors", () => openDecor(cube ? "inv-cube" : "inv-img"), "alt"], ["🗑 Tout enlever", () => openInv(s, cube), "alt"], "|", ["📖 Texte", showText, "alt", "bTxt"], ["▶ Raconter l'histoire", tell, "go", "bTell"]]);
-  $("#bTxt").style.display = "none";
+  $("#bTxt").style.display = "none"; playCtl();
   snd("invente");
 }
 function zoneAt(x, y, type) {
@@ -759,6 +766,21 @@ function barsPanel(title, rows) { // rows: [{lab, segs:[{n, col, txt, dash, top}
   scene.append(p); try { p.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 500 }); } catch (e) {}
   return p;
 }
+// ---------- vitesse du récit et étape par étape
+let nextResolve = null;
+function nextBtn(on) { const b = $("#bNext"); if (!b) return; b.style.display = STEPMODE ? "" : "none"; b.disabled = !on; b.classList.toggle("wait", !!on); b.style.opacity = on ? 1 : .45; }
+function waitNext() { return new Promise(r => { nextResolve = r; nextBtn(true); }); }
+function nextGo() { const r = nextResolve; nextResolve = null; nextBtn(false); if (r) r(); }
+const SPEEDS = [["🐢 Lent", .5], ["Normal", 1], ["Rapide", 1.6], ["⚡ Très rapide", 2.6]];
+function playCtl() { // à ajouter dans la barre : vitesse + étape par étape (modifiables pendant le récit)
+  const bar = $("#sbar"); if (!bar || $(".playctl", bar)) return;
+  const w = document.createElement("span"); w.className = "playctl";
+  w.innerHTML = `<span class="seg">${SPEEDS.map(([l, v]) => `<button data-v="${v}">${l}</button>`).join("")}</span><button class="hb stepbtn">⏯ Étape par étape</button>`;
+  const draw = () => { $$(".seg button", w).forEach(b => b.classList.toggle("on", +b.dataset.v === SPEED)); $(".stepbtn", w).classList.toggle("on", STEPMODE); nextBtn(!!nextResolve); };
+  $$(".seg button", w).forEach(b => b.onclick = () => { SPEED = +b.dataset.v; try { localStorage.setItem("ab_speed", SPEED); } catch (e) {} draw(); });
+  $(".stepbtn", w).onclick = () => { STEPMODE = !STEPMODE; try { localStorage.setItem("ab_stepmode", STEPMODE ? "1" : "0"); } catch (e) {} if (!STEPMODE && nextResolve) nextGo(); draw(); };
+  const sp = $(".sp", bar); bar.insertBefore(w, sp || null); draw();
+}
 // mode abstrait : décor et objets effacés, personnages remplacés par une icône simple
 const PERSO = { chaperon: "#E53935", meregrand: "#8D6E63", loup: "#607D8B", pirate: "#37474F", perroquet: "#2E9E44", princesse: "#D81B60", prof: "#26A69A", lievre: "#F57C00", tortue: "#558B2F" };
 const icon = c => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100"><circle cx="30" cy="19" r="15" fill="${c}"/><path d="M6 100V60a24 24 0 0 1 48 0V100z" fill="${c}"/></svg>`);
@@ -772,7 +794,7 @@ async function tell(onlyAbs) {
   onlyAbs = onlyAbs === true;
   const s = INV.s, run = ++RUN; PLAYRUN = run; TEXT = []; INV.playing = true;
   const ok = () => run === RUN;
-  const step = async (html, f, pause = 1600) => { if (!ok()) throw 0; say(html); if (f) await f(); if (!ok()) throw 0; await wait(pause); if (!ok()) throw 0; };
+  const step = async (html, f, pause = 1600) => { if (!ok()) throw 0; say(html); if (f) await f(); if (!ok()) throw 0; if (STEPMODE) await waitNext(); else await wait(pause); if (!ok()) throw 0; };
   const snap = INV.items.map(el => [el, el._x, el._y, el.style.opacity, el._h]);
   const restore = () => { $$(".badge,.bars", scene).forEach(e => e.remove()); $$(".el.tmp", scene).forEach(e => e.remove()); snap.forEach(([el, x, y, o, h]) => { el.style.opacity = o || ""; el.style.display = ""; el.classList.remove("ok", "ko"); if (el._h !== h) setSize(el, h); place(el, x, y); }); Object.values(INV.fixed).forEach(f => { place(f, f._ox ?? f._x, f._oy ?? f._y); f.style.opacity = ""; }); zonesHide(false); $("#story").classList.remove("on", "top"); INV.playing = false; setAbs(false); };
   Object.values(INV.fixed).forEach(f => { f._ox = f._x; f._oy = f._y; });
@@ -781,7 +803,7 @@ async function tell(onlyAbs) {
     const fn = { chaperon: tChaperon, zoo: tZoo, pirates: tPirates, blanche: tBlanche, lievre: tLievre, bus: tBus }[s.id];
     UNK = SOLVE[s.id] ? SOLVE[s.id](uCounts()).unk || null : null;
     const pre = fn.check && fn.check(); if (pre) return err(pre);
-    setBar([["⏹ Arrêter", () => { RUN++; restore(); openBarInv(); }, "warn"], "|", ["📖 Texte", showText, "alt"]]);
+    setBar([["⏹ Arrêter", () => { RUN++; nextGo(); restore(); openBarInv(); }, "warn"], "|", ["📖 Texte", showText, "alt"], ["Étape suivante ⏭", nextGo, "go", "bNext"]]); playCtl(); nextBtn(false);
     zonesHide(true);
     if (onlyAbs) setAbs(true);
     await fn(step);
@@ -790,15 +812,15 @@ async function tell(onlyAbs) {
       await wait(1800); if (!ok()) return;
       restore(); INV.playing = true; zonesHide(true); setAbs(true); TEXT = [];
       toast("Maintenant, la même histoire… avec seulement les cubes !", 2800);
-      await wait(3000); if (!ok()) return;
+      if (STEPMODE) await waitNext(); else await wait(3000); if (!ok()) return;
       await fn(step);
       if (!ok()) return;
     }
     INV.playing = false;
-    setBar([["✏️ Modifier", () => { restore(); openBarInv(); }, "alt"], ["↺ Rejouer", () => { restore(); tell(); }, "alt"], ...(INV.cube ? [["🧊 Cubes seuls", () => { restore(); tell(true); }, "alt"]] : []), "|", ["📖 Lire le texte", showText, "go"]]);
+    setBar([["✏️ Modifier", () => { restore(); openBarInv(); }, "alt"], ["↺ Rejouer", () => { restore(); tell(); }, "alt"], ...(INV.cube ? [["🧊 Cubes seuls", () => { restore(); tell(true); }, "alt"]] : []), "|", ["📖 Lire le texte", showText, "go"]]); playCtl();
   } catch (e) { if (e !== 0) console.error(e); }
 }
-function openBarInv() { const s = INV.s, cube = INV.cube; setBar([["← Décors", () => openDecor(cube ? "inv-cube" : "inv-img"), "alt"], ["🗑 Tout enlever", () => openInv(s, cube), "alt"], "|", ["📖 Texte", showText, "alt", "bTxt"], ["▶ Raconter l'histoire", tell, "go", "bTell"]]); if (!TEXT.length) $("#bTxt").style.display = "none"; }
+function openBarInv() { const s = INV.s, cube = INV.cube; setTimeout(playCtl); setBar([["← Décors", () => openDecor(cube ? "inv-cube" : "inv-img"), "alt"], ["🗑 Tout enlever", () => openInv(s, cube), "alt"], "|", ["📖 Texte", showText, "alt", "bTxt"], ["▶ Raconter l'histoire", tell, "go", "bTell"]]); if (!TEXT.length) $("#bTxt").style.display = "none"; }
 const items = id => INV.zones[id].items;
 const tmp = (type, x, y, h, opt = {}) => { if (PLAYRUN !== RUN) return document.createElement("div"); const e = mkEl(type, x, y, h, Object.assign({ cube: INV.cube, z: 7 }, opt)); e.classList.add("tmp"); if (INV.abs) absEl(e, true); return e; };
 
