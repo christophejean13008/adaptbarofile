@@ -99,6 +99,8 @@ h2{font-size:1.6rem;margin:.2em 0 .5em}
 .zone .zl button{border:0;width:2.1em;height:2.1em;border-radius:.5em;background:#eef2fa;font-weight:800;padding:0;font-size:1em}
 .zone .zl .cnt{min-width:1.625rem;text-align:center;font-size:1.1em;color:var(--b)}
 .zone.hide{opacity:0;pointer-events:none;transition:opacity .4s}
+.zone .zl button.eye{display:none;width:auto;padding:0 .5em;white-space:nowrap;background:#1d2433;color:#fff}.zone.auto .zl button.eye{display:inline-block}
+.scene .hidans{visibility:hidden}.zone.hid .cnt{color:#E53935!important;font-weight:900}
 .zone.auto{border-color:rgba(255,255,255,.75);background:rgba(29,36,51,.12)}.zone.auto .zl button{display:none}.zone.auto .zl .cnt{color:#7B3FA0}
 .tray{display:flex;gap:0.625rem;overflow-x:auto;padding:0.5rem 0.625rem;background:#fff;border-radius:1.125rem;border:0.125rem solid var(--line);min-height:6.5rem;align-items:center;touch-action:pan-x}
 .tray .it{flex:none;width:6rem;height:5.5rem;border:0.125rem solid var(--line);border-radius:0.875rem;background:#fffdf8;display:grid;place-items:center;position:relative;touch-action:none}
@@ -510,9 +512,9 @@ function openInv(s, cube) {
     const [id, x, y, w, h, lab, acc, sz, mx, auto] = z;
     const d = document.createElement("div"); d.className = "zone"; Object.assign(d.style, { left: x + "%", top: y + "%", width: w + "%", height: h + "%" });
     d.innerHTML = auto ? `<div class="zl${y < 12 ? " in" : ""}"><span class="lab">${lab}</span> = <span class="cnt">0</span></div>`
-      : `<div class="zl${y < 12 ? " in" : ""}"><span class="lab">${lab}</span><button data-d="-1">−</button><span class="cnt">0</span><button data-d="1">+</button></div>`;
+      : `<div class="zl${y < 12 ? " in" : ""}"><span class="lab">${lab}</span><button data-d="-1">−</button><span class="cnt">0</span><button data-d="1">+</button><button class="eye" title="Cacher ou montrer la réponse"></button></div>`;
     scene.append(d); INV.zones[id] = { def: z, el: d, items: [] };
-    $$("button", d).forEach(b => { b.onpointerdown = e => e.stopPropagation(); b.onclick = () => +b.dataset.d > 0 ? addAuto(id) : removeLast(id); });
+    $$("button", d).forEach(b => { b.onpointerdown = e => e.stopPropagation(); b.onclick = () => b.classList.contains("eye") ? toggleHide() : +b.dataset.d > 0 ? addAuto(id) : removeLast(id); });
   });
   const tray = $("#tray"); tray.innerHTML = "";
   C.tray.forEach(type => {
@@ -740,7 +742,20 @@ function dropNew(type, cx, cy) {
   }
   addItem(id, type, x, yb);
 }
-function count() { syncChaperon(); solveSync(); for (const id in INV.zones) $(".cnt", INV.zones[id].el).textContent = INV.zones[id].items.length; }
+function count() { syncChaperon(); solveSync(); for (const id in INV.zones) $(".cnt", INV.zones[id].el).textContent = INV.zones[id].items.length; applyHide(); }
+// réponse calculée : cachée aux élèves ou montrée (choix mémorisé)
+let HIDEANS = true; try { HIDEANS = localStorage.getItem("ab_hideans") !== "0"; } catch (e) {}
+function applyHide() {
+  if (!INV) return;
+  for (const id in INV.zones) {
+    const Z = INV.zones[id], au = Z.el.classList.contains("auto"), hid = HIDEANS && au && !INV.playing;
+    Z.el.classList.toggle("hid", hid);
+    Z.items.forEach(e => e.classList.toggle("hidans", hid && !!e._auto));
+    const eye = $(".eye", Z.el); if (eye) eye.textContent = hid ? "👁 Montrer" : "🙈 Cacher";
+    if (hid) { $(".cnt", Z.el).textContent = "?"; const lab = $(".lab", Z.el); lab.textContent = lab.textContent.replace(/ : (Blanche-Neige|Prof) en a de plus| : 0, ils en ont autant|Pas un nombre entier de fois/, m => m.startsWith("Pas") ? "La tortue met … fois plus" : "").replace("(calculé)", "(à trouver)"); }
+  }
+}
+function toggleHide() { HIDEANS = !HIDEANS; try { localStorage.setItem("ab_hideans", HIDEANS ? "1" : "0"); } catch (e) {} count(); }
 const N = id => INV.zones[id].items.length;
 
 // ------------------------------------------------------------------ INVENTER : récit et animation
@@ -792,11 +807,11 @@ function absEl(el, on) {
 function setAbs(on) { if (INV) INV.abs = on; scene.classList.toggle("abs", on); $$(".el", scene).forEach(el => absEl(el, on)); }
 async function tell(onlyAbs) {
   onlyAbs = onlyAbs === true;
-  const s = INV.s, run = ++RUN; PLAYRUN = run; TEXT = []; INV.playing = true;
+  const s = INV.s, run = ++RUN; PLAYRUN = run; TEXT = []; INV.playing = true; applyHide();
   const ok = () => run === RUN;
   const step = async (html, f, pause = 1600) => { if (!ok()) throw 0; say(html); if (f) await f(); if (!ok()) throw 0; if (STEPMODE) await waitNext(); else await wait(pause); if (!ok()) throw 0; };
   const snap = INV.items.map(el => [el, el._x, el._y, el.style.opacity, el._h]);
-  const restore = () => { $$(".badge,.bars", scene).forEach(e => e.remove()); $$(".el.tmp", scene).forEach(e => e.remove()); snap.forEach(([el, x, y, o, h]) => { el.style.opacity = o || ""; el.style.display = ""; el.classList.remove("ok", "ko"); if (el._h !== h) setSize(el, h); place(el, x, y); }); Object.values(INV.fixed).forEach(f => { place(f, f._ox ?? f._x, f._oy ?? f._y); f.style.opacity = ""; }); zonesHide(false); $("#story").classList.remove("on", "top"); INV.playing = false; setAbs(false); };
+  const restore = () => { $$(".badge,.bars", scene).forEach(e => e.remove()); $$(".el.tmp", scene).forEach(e => e.remove()); snap.forEach(([el, x, y, o, h]) => { el.style.opacity = o || ""; el.style.display = ""; el.classList.remove("ok", "ko"); if (el._h !== h) setSize(el, h); place(el, x, y); }); Object.values(INV.fixed).forEach(f => { place(f, f._ox ?? f._x, f._oy ?? f._y); f.style.opacity = ""; }); zonesHide(false); $("#story").classList.remove("on", "top"); INV.playing = false; setAbs(false); count(); };
   Object.values(INV.fixed).forEach(f => { f._ox = f._x; f._oy = f._y; });
   const err = m => { INV.playing = false; dialog(`<h3>Il manque quelque chose</h3><p>${m}</p>`, [["D'accord", ""]]); };
   try {
@@ -810,7 +825,7 @@ async function tell(onlyAbs) {
     if (!ok()) return;
     if (INV.cube && !onlyAbs) { // 2e passage : seulement les cubes
       await wait(1800); if (!ok()) return;
-      restore(); INV.playing = true; zonesHide(true); setAbs(true); TEXT = [];
+      restore(); INV.playing = true; applyHide(); zonesHide(true); setAbs(true); TEXT = [];
       toast("Maintenant, la même histoire… avec seulement les cubes !", 2800);
       if (STEPMODE) await waitNext(); else await wait(3000); if (!ok()) return;
       await fn(step);
